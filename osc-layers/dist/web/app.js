@@ -486,6 +486,7 @@
   const lightHintEl = $("#lightHint");
   const lightFlashEl = $("#lightFlash");
   const lightFullscreenBtn = $("#lightFullscreenBtn");
+  const lightBrowserHintEl = $("#lightBrowserHint");
   const timerChoicesEl = $("#timerChoices");
   const timerStartBtn = $("#timerStart");
   const timerCountEl = $("#timerCount");
@@ -3258,6 +3259,9 @@
 
   function init() {
     setupPwa();
+    if (lightBrowserHintEl && /SamsungBrowser/i.test(navigator.userAgent || "")) {
+      lightBrowserHintEl.hidden = false;
+    }
     /* An explicitly saved session (כפתור "שמור סשן") wins over the rolling autosave. */
     const saved = loadSavedSession() || loadState();
 

@@ -6,6 +6,7 @@
   <title>OSC Layers — שכבות אוסילטורים</title>
   <meta name="description" content="בונה שכבות של אוסילטורים: פיידר תדר, קפיצות בכפולות, שם התו שמתנגן, עוצמה ופאן לכל שכבה, וזיהוי תדר ומכפלות מהמיקרופון." />
   <meta name="theme-color" content="#0a0d10" />
+  <meta name="color-scheme" content="dark" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="OSC Layers" />
@@ -14,7 +15,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230f1318'/%3E%3Cpath d='M5 18c3-7 5-7 8 0s5 7 8 0' stroke='%23e8b25f' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
-  <link rel="stylesheet" href="styles.css?v=19" />
+  <link rel="stylesheet" href="styles.css?v=20" />
 </head>
 <body>
   <header class="topbar">
@@ -383,6 +384,8 @@
         </div>
       </div>
 
+      <p class="light-browser-hint" id="lightBrowserHint" hidden>זיהינו Samsung Internet: אם מופעל בדפדפן מצב כהה כפוי (Force Dark mode for web content), הוא מחשיך צבעים בהירים ולכן האור נראה חלש. אפשר לכבות אותו בהגדרות ← תצוגת דף וגלילה ← מצב כהה, או לפתוח את האפליקציה ב-Chrome.</p>
+
       <div class="light-warning" id="lightGate">
         <strong>אזהרת פרכוסים:</strong> הבהוב אור מהיר (במיוחד בטווח 3–60Hz, ובעיקר 15–25Hz) עלול לעורר התקף אצל אנשים עם אפילפסיה פוטו-סנסיטיבית או רגישות לאור. אם יש לך אפילפסיה, שתל אלקטרוני, היריון או ספק — הימנע/י או שאל/י רופא/ה. אל תשתמש/י בנהיגה או בהפעלת ציוד. אפשר להקטין עוצמת אור ולהפסיק בכל רגע.
         <label class="light-ack"><input type="checkbox" id="lightAck" /> קראתי ואני מאשר/ת להפעיל הבהוב אור מרצוני החופשי.</label>
@@ -423,12 +426,14 @@
         </div>
       </div>
     </div>
-    <div class="light-flash" id="lightFlash" aria-hidden="true"></div>
+    <div class="light-flash" id="lightFlash" aria-hidden="true">
+      <img class="light-flash-img" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAFUlEQVR42mP8//8/AzbAxIADDE4JAFbUAw3/dxQWAAAAAElFTkSuQmCC" alt="" draggable="false" />
+    </div>
     <div class="light-touch-hint" id="lightTouchHint" hidden>הקישו על המסך להצגת הבקרים</div>
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="app.js?v=19"></script>
+  <script src="app.js?v=20"></script>
 </body>
 </html>

@@ -1828,6 +1828,31 @@ body.light-open { overflow: hidden; overscroll-behavior: none; height: 100%; }
 .light-sources { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .light-hint { font-size: 11px; color: #8a95a2; }
 .light-flash { flex: 1; min-height: 120px; background: #ffffff; opacity: 0; will-change: opacity; }
+/* pure-white bitmap: Samsung Internet's forced dark mode leaves (or barely tones) images alone,
+   whereas it crushes CSS white backgrounds to dark gray */
+.light-flash-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: fill;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  filter: brightness(1.35) contrast(1.05);
+}
+.light-browser-hint {
+  margin-top: 9px;
+  padding: 9px 11px;
+  border: 1px solid #5a3a2a;
+  border-radius: 10px;
+  background: #24140f;
+  color: #ffc7a8;
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+.light-dialog.is-running .light-browser-hint { display: none; }
 
 /* fullscreen view: the flash covers the ENTIRE screen; the panel becomes an overlay */
 .light-dialog.is-fs-view .light-flash {

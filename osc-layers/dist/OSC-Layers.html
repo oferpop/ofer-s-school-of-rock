@@ -6,6 +6,7 @@
   <title>OSC Layers — שכבות אוסילטורים</title>
   <meta name="description" content="בונה שכבות של אוסילטורים: פיידר תדר, קפיצות בכפולות, שם התו שמתנגן, עוצמה ופאן לכל שכבה, וזיהוי תדר ומכפלות מהמיקרופון." />
   <meta name="theme-color" content="#0a0d10" />
+  <meta name="color-scheme" content="dark" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="OSC Layers" />
@@ -1845,6 +1846,31 @@ body.light-open { overflow: hidden; overscroll-behavior: none; height: 100%; }
 .light-sources { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .light-hint { font-size: 11px; color: #8a95a2; }
 .light-flash { flex: 1; min-height: 120px; background: #ffffff; opacity: 0; will-change: opacity; }
+/* pure-white bitmap: Samsung Internet's forced dark mode leaves (or barely tones) images alone,
+   whereas it crushes CSS white backgrounds to dark gray */
+.light-flash-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: fill;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  filter: brightness(1.35) contrast(1.05);
+}
+.light-browser-hint {
+  margin-top: 9px;
+  padding: 9px 11px;
+  border: 1px solid #5a3a2a;
+  border-radius: 10px;
+  background: #24140f;
+  color: #ffc7a8;
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+.light-dialog.is-running .light-browser-hint { display: none; }
 
 /* fullscreen view: the flash covers the ENTIRE screen; the panel becomes an overlay */
 .light-dialog.is-fs-view .light-flash {
@@ -2333,6 +2359,8 @@ body.light-open { overflow: hidden; overscroll-behavior: none; height: 100%; }
         </div>
       </div>
 
+      <p class="light-browser-hint" id="lightBrowserHint" hidden>זיהינו Samsung Internet: אם מופעל בדפדפן מצב כהה כפוי (Force Dark mode for web content), הוא מחשיך צבעים בהירים ולכן האור נראה חלש. אפשר לכבות אותו בהגדרות ← תצוגת דף וגלילה ← מצב כהה, או לפתוח את האפליקציה ב-Chrome.</p>
+
       <div class="light-warning" id="lightGate">
         <strong>אזהרת פרכוסים:</strong> הבהוב אור מהיר (במיוחד בטווח 3–60Hz, ובעיקר 15–25Hz) עלול לעורר התקף אצל אנשים עם אפילפסיה פוטו-סנסיטיבית או רגישות לאור. אם יש לך אפילפסיה, שתל אלקטרוני, היריון או ספק — הימנע/י או שאל/י רופא/ה. אל תשתמש/י בנהיגה או בהפעלת ציוד. אפשר להקטין עוצמת אור ולהפסיק בכל רגע.
         <label class="light-ack"><input type="checkbox" id="lightAck" /> קראתי ואני מאשר/ת להפעיל הבהוב אור מרצוני החופשי.</label>
@@ -2373,7 +2401,9 @@ body.light-open { overflow: hidden; overscroll-behavior: none; height: 100%; }
         </div>
       </div>
     </div>
-    <div class="light-flash" id="lightFlash" aria-hidden="true"></div>
+    <div class="light-flash" id="lightFlash" aria-hidden="true">
+      <img class="light-flash-img" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAFUlEQVR42mP8//8/AzbAxIADDE4JAFbUAw3/dxQWAAAAAElFTkSuQmCC" alt="" draggable="false" />
+    </div>
     <div class="light-touch-hint" id="lightTouchHint" hidden>הקישו על המסך להצגת הבקרים</div>
   </div>
 
@@ -2867,6 +2897,7 @@ body.light-open { overflow: hidden; overscroll-behavior: none; height: 100%; }
   const lightHintEl = $("#lightHint");
   const lightFlashEl = $("#lightFlash");
   const lightFullscreenBtn = $("#lightFullscreenBtn");
+  const lightBrowserHintEl = $("#lightBrowserHint");
   const timerChoicesEl = $("#timerChoices");
   const timerStartBtn = $("#timerStart");
   const timerCountEl = $("#timerCount");
@@ -5639,6 +5670,9 @@ body.light-open { overflow: hidden; overscroll-behavior: none; height: 100%; }
 
   function init() {
     setupPwa();
+    if (lightBrowserHintEl && /SamsungBrowser/i.test(navigator.userAgent || "")) {
+      lightBrowserHintEl.hidden = false;
+    }
     /* An explicitly saved session (כפתור "שמור סשן") wins over the rolling autosave. */
     const saved = loadSavedSession() || loadState();
 
