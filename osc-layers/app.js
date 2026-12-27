@@ -479,6 +479,7 @@
   const lightRateEl = $("#lightRate");
   const lightBrightInput = $("#lightBright");
   const lightBrightOutEl = $("#lightBrightOut");
+  const lightTouchHintEl = $("#lightTouchHint");
   const lightStopBtn = $("#lightStop");
   const lightUseBeatBtn = $("#lightUseBeat");
   const lightUseMainBtn = $("#lightUseMain");
@@ -1846,7 +1847,8 @@
     base: 10,
     mult: 1,
     bright: 1,
-    pseudoFs: false
+    pseudoFs: false,
+    hintTimer: 0
   };
 
   function syncLightBrightUI() {
@@ -2011,10 +2013,41 @@
     updateLightFullscreenBtn();
   }
 
+  function isLightFsView() {
+    return lightDialog.classList.contains("is-fs-view");
+  }
+
+  function hideLightTouchHint() {
+    clearTimeout(light.hintTimer);
+    light.hintTimer = 0;
+    lightTouchHintEl.hidden = true;
+  }
+
+  function showLightTouchHint() {
+    if (!isLightFsView() || !light.running || lightDialog.classList.contains("is-controls-open")) return;
+    lightTouchHintEl.hidden = false;
+    clearTimeout(light.hintTimer);
+    light.hintTimer = setTimeout(() => { lightTouchHintEl.hidden = true; }, 4000);
+  }
+
+  function setLightControlsOpen(open) {
+    lightDialog.classList.toggle("is-controls-open", open);
+    if (open) hideLightTouchHint();
+  }
+
   function updateLightFullscreenBtn() {
     const stick = isStandaloneApp() && isIosDevice();
     lightFullscreenBtn.hidden = stick; /* iPhone home-screen app is already full screen */
     const fs = isLightFullscreen() || light.pseudoFs;
+    lightDialog.classList.toggle("is-fs-view", fs);
+    if (!fs) {
+      lightDialog.classList.remove("is-controls-open");
+      hideLightTouchHint();
+    } else if (!light.running) {
+      setLightControlsOpen(true);
+    } else if (!lightDialog.classList.contains("is-controls-open")) {
+      showLightTouchHint();
+    }
     lightFullscreenBtn.textContent = fs ? "יציאה ממסך מלא" : "מסך מלא";
     lightFullscreenBtn.setAttribute("aria-pressed", String(fs));
     lightFullscreenBtn.classList.toggle("on", fs);
@@ -2037,11 +2070,13 @@
     light.raf = 0;
     lightFlashEl.style.opacity = "0";
     lightDialog.classList.remove("is-running");
+    hideLightTouchHint();
   }
 
   function stopLightShow() {
     stopLightShowInternal();
     syncLightButtons();
+    if (isLightFsView()) setLightControlsOpen(true);
   }
 
   function closeLightView() {
@@ -2073,12 +2108,17 @@
       if (!light.running) return;
       const period = 1000 / Math.max(0.5, light.rate);
       const phase = ((now - light.startedAt) % period) / period;
-      lightFlashEl.style.opacity = phase < 0.5 ? String(clamp(light.bright, 0.1, 1)) : "0";
+      /* 65% on / 35% off: still a clear flicker, but noticeably brighter than an even duty cycle */
+      lightFlashEl.style.opacity = phase < 0.65 ? String(clamp(light.bright, 0.1, 1)) : "0";
       light.raf = requestAnimationFrame(loop);
     };
 
     light.raf = requestAnimationFrame(loop);
     syncLightButtons();
+    if (isLightFsView()) {
+      setLightControlsOpen(false);
+      showLightTouchHint();
+    }
   }
 
   function openLight() {
@@ -3440,6 +3480,16 @@
     lightRestartBtn.addEventListener("click", startLightShow);
     lightStopBtn.addEventListener("click", stopLightShow);
     lightFullscreenBtn.addEventListener("click", toggleLightFullscreen);
+
+    lightFlashEl.addEventListener("click", () => {
+      if (!isLightFsView()) return;
+      const open = lightDialog.classList.contains("is-controls-open");
+      if (open) {
+        if (light.running) setLightControlsOpen(false);
+      } else {
+        setLightControlsOpen(true);
+      }
+    });
 
     lightBaseInput.addEventListener("input", updateLightRateUI);
     lightBaseInput.addEventListener("change", () => {

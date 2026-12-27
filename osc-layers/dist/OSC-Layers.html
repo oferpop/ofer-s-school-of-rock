@@ -1846,7 +1846,51 @@ body.light-open { overflow: hidden; overscroll-behavior: none; height: 100%; }
 .light-hint { font-size: 11px; color: #8a95a2; }
 .light-flash { flex: 1; min-height: 120px; background: #ffffff; opacity: 0; will-change: opacity; }
 
-/* while flashing: keep the controls, but compact them so most of the phone is light */
+/* fullscreen view: the flash covers the ENTIRE screen; the panel becomes an overlay */
+.light-dialog.is-fs-view .light-flash {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  flex: none;
+  z-index: 0;
+}
+.light-dialog.is-fs-view .light-panel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  max-height: 88vh;
+  max-height: 88dvh;
+  background: rgba(10, 14, 18, 0.96);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+.light-dialog.is-fs-view:not(.is-controls-open) .light-panel { display: none; }
+.light-touch-hint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 3;
+  max-width: 88vw;
+  padding: 8px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.62);
+  color: #fff;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+  pointer-events: none;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+/* while flashing (windowed): keep the controls, but compact them so most of the phone is light */
 .light-dialog.is-running .light-head .library-sub { display: none; }
 .light-dialog.is-running .light-panel {
   padding-top: calc(10px + env(safe-area-inset-top));
@@ -2279,7 +2323,7 @@ body.light-open { overflow: hidden; overscroll-behavior: none; height: 100%; }
       <div class="light-head">
         <div>
           <h2 id="lightTitle">תאורת מסך — הבהוב בכפולות של התדר</h2>
-          <p class="library-sub">הבהוב אור בקצב = תדר בסיס (0.5–60Hz) × מכפלה, עד 60Hz סה״כ. אפשר להפעיל מסך מלא בכפתור "מסך מלא" (או לצאת עם Esc). בזמן ההבהוב הבקרים מתכווצים וכל שאר המסך מאיר בלבן. לא טיפול מוכח — ניסוי HOPE השתמש במכשיר אור+צליל 40Hz ונכשל ביעד הראשי; זה אינו המכשיר.</p>
+          <p class="library-sub">הבהוב אור בקצב = תדר בסיס (0.5–60Hz) × מכפלה, עד 60Hz סה״כ. במסך מלא ההבהוב ממלא את כל המסך (הקישו על המסך להצגת הבקרים; Esc יוצא). לא טיפול מוכח — ניסוי HOPE השתמש במכשיר אור+צליל 40Hz ונכשל ביעד הראשי; זה אינו המכשיר.</p>
         </div>
         <div class="light-head-actions">
           <button type="button" class="btn-ghost light-fs-btn" id="lightFullscreenBtn" aria-pressed="false" title="מעבר למסך מלא / יציאה ממסך מלא">מסך מלא</button>
@@ -2330,6 +2374,7 @@ body.light-open { overflow: hidden; overscroll-behavior: none; height: 100%; }
       </div>
     </div>
     <div class="light-flash" id="lightFlash" aria-hidden="true"></div>
+    <div class="light-touch-hint" id="lightTouchHint" hidden>הקישו על המסך להצגת הבקרים</div>
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
@@ -2815,6 +2860,7 @@ body.light-open { overflow: hidden; overscroll-behavior: none; height: 100%; }
   const lightRateEl = $("#lightRate");
   const lightBrightInput = $("#lightBright");
   const lightBrightOutEl = $("#lightBrightOut");
+  const lightTouchHintEl = $("#lightTouchHint");
   const lightStopBtn = $("#lightStop");
   const lightUseBeatBtn = $("#lightUseBeat");
   const lightUseMainBtn = $("#lightUseMain");
@@ -4182,7 +4228,8 @@ body.light-open { overflow: hidden; overscroll-behavior: none; height: 100%; }
     base: 10,
     mult: 1,
     bright: 1,
-    pseudoFs: false
+    pseudoFs: false,
+    hintTimer: 0
   };
 
   function syncLightBrightUI() {
@@ -4347,10 +4394,41 @@ body.light-open { overflow: hidden; overscroll-behavior: none; height: 100%; }
     updateLightFullscreenBtn();
   }
 
+  function isLightFsView() {
+    return lightDialog.classList.contains("is-fs-view");
+  }
+
+  function hideLightTouchHint() {
+    clearTimeout(light.hintTimer);
+    light.hintTimer = 0;
+    lightTouchHintEl.hidden = true;
+  }
+
+  function showLightTouchHint() {
+    if (!isLightFsView() || !light.running || lightDialog.classList.contains("is-controls-open")) return;
+    lightTouchHintEl.hidden = false;
+    clearTimeout(light.hintTimer);
+    light.hintTimer = setTimeout(() => { lightTouchHintEl.hidden = true; }, 4000);
+  }
+
+  function setLightControlsOpen(open) {
+    lightDialog.classList.toggle("is-controls-open", open);
+    if (open) hideLightTouchHint();
+  }
+
   function updateLightFullscreenBtn() {
     const stick = isStandaloneApp() && isIosDevice();
     lightFullscreenBtn.hidden = stick; /* iPhone home-screen app is already full screen */
     const fs = isLightFullscreen() || light.pseudoFs;
+    lightDialog.classList.toggle("is-fs-view", fs);
+    if (!fs) {
+      lightDialog.classList.remove("is-controls-open");
+      hideLightTouchHint();
+    } else if (!light.running) {
+      setLightControlsOpen(true);
+    } else if (!lightDialog.classList.contains("is-controls-open")) {
+      showLightTouchHint();
+    }
     lightFullscreenBtn.textContent = fs ? "יציאה ממסך מלא" : "מסך מלא";
     lightFullscreenBtn.setAttribute("aria-pressed", String(fs));
     lightFullscreenBtn.classList.toggle("on", fs);
@@ -4373,11 +4451,13 @@ body.light-open { overflow: hidden; overscroll-behavior: none; height: 100%; }
     light.raf = 0;
     lightFlashEl.style.opacity = "0";
     lightDialog.classList.remove("is-running");
+    hideLightTouchHint();
   }
 
   function stopLightShow() {
     stopLightShowInternal();
     syncLightButtons();
+    if (isLightFsView()) setLightControlsOpen(true);
   }
 
   function closeLightView() {
@@ -4409,12 +4489,17 @@ body.light-open { overflow: hidden; overscroll-behavior: none; height: 100%; }
       if (!light.running) return;
       const period = 1000 / Math.max(0.5, light.rate);
       const phase = ((now - light.startedAt) % period) / period;
-      lightFlashEl.style.opacity = phase < 0.5 ? String(clamp(light.bright, 0.1, 1)) : "0";
+      /* 65% on / 35% off: still a clear flicker, but noticeably brighter than an even duty cycle */
+      lightFlashEl.style.opacity = phase < 0.65 ? String(clamp(light.bright, 0.1, 1)) : "0";
       light.raf = requestAnimationFrame(loop);
     };
 
     light.raf = requestAnimationFrame(loop);
     syncLightButtons();
+    if (isLightFsView()) {
+      setLightControlsOpen(false);
+      showLightTouchHint();
+    }
   }
 
   function openLight() {
@@ -5776,6 +5861,16 @@ body.light-open { overflow: hidden; overscroll-behavior: none; height: 100%; }
     lightRestartBtn.addEventListener("click", startLightShow);
     lightStopBtn.addEventListener("click", stopLightShow);
     lightFullscreenBtn.addEventListener("click", toggleLightFullscreen);
+
+    lightFlashEl.addEventListener("click", () => {
+      if (!isLightFsView()) return;
+      const open = lightDialog.classList.contains("is-controls-open");
+      if (open) {
+        if (light.running) setLightControlsOpen(false);
+      } else {
+        setLightControlsOpen(true);
+      }
+    });
 
     lightBaseInput.addEventListener("input", updateLightRateUI);
     lightBaseInput.addEventListener("change", () => {

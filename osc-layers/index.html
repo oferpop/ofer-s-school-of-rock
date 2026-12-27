@@ -14,7 +14,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230f1318'/%3E%3Cpath d='M5 18c3-7 5-7 8 0s5 7 8 0' stroke='%23e8b25f' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
-  <link rel="stylesheet" href="styles.css?v=18" />
+  <link rel="stylesheet" href="styles.css?v=19" />
 </head>
 <body>
   <header class="topbar">
@@ -373,7 +373,7 @@
       <div class="light-head">
         <div>
           <h2 id="lightTitle">תאורת מסך — הבהוב בכפולות של התדר</h2>
-          <p class="library-sub">הבהוב אור בקצב = תדר בסיס (0.5–60Hz) × מכפלה, עד 60Hz סה״כ. אפשר להפעיל מסך מלא בכפתור "מסך מלא" (או לצאת עם Esc). בזמן ההבהוב הבקרים מתכווצים וכל שאר המסך מאיר בלבן. לא טיפול מוכח — ניסוי HOPE השתמש במכשיר אור+צליל 40Hz ונכשל ביעד הראשי; זה אינו המכשיר.</p>
+          <p class="library-sub">הבהוב אור בקצב = תדר בסיס (0.5–60Hz) × מכפלה, עד 60Hz סה״כ. במסך מלא ההבהוב ממלא את כל המסך (הקישו על המסך להצגת הבקרים; Esc יוצא). לא טיפול מוכח — ניסוי HOPE השתמש במכשיר אור+צליל 40Hz ונכשל ביעד הראשי; זה אינו המכשיר.</p>
         </div>
         <div class="light-head-actions">
           <button type="button" class="btn-ghost light-fs-btn" id="lightFullscreenBtn" aria-pressed="false" title="מעבר למסך מלא / יציאה ממסך מלא">מסך מלא</button>
@@ -424,10 +424,11 @@
       </div>
     </div>
     <div class="light-flash" id="lightFlash" aria-hidden="true"></div>
+    <div class="light-touch-hint" id="lightTouchHint" hidden>הקישו על המסך להצגת הבקרים</div>
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="app.js?v=18"></script>
+  <script src="app.js?v=19"></script>
 </body>
 </html>

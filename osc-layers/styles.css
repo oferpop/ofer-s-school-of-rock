@@ -1829,7 +1829,51 @@ body.light-open { overflow: hidden; overscroll-behavior: none; height: 100%; }
 .light-hint { font-size: 11px; color: #8a95a2; }
 .light-flash { flex: 1; min-height: 120px; background: #ffffff; opacity: 0; will-change: opacity; }
 
-/* while flashing: keep the controls, but compact them so most of the phone is light */
+/* fullscreen view: the flash covers the ENTIRE screen; the panel becomes an overlay */
+.light-dialog.is-fs-view .light-flash {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  flex: none;
+  z-index: 0;
+}
+.light-dialog.is-fs-view .light-panel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  max-height: 88vh;
+  max-height: 88dvh;
+  background: rgba(10, 14, 18, 0.96);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+.light-dialog.is-fs-view:not(.is-controls-open) .light-panel { display: none; }
+.light-touch-hint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 3;
+  max-width: 88vw;
+  padding: 8px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.62);
+  color: #fff;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+  pointer-events: none;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+/* while flashing (windowed): keep the controls, but compact them so most of the phone is light */
 .light-dialog.is-running .light-head .library-sub { display: none; }
 .light-dialog.is-running .light-panel {
   padding-top: calc(10px + env(safe-area-inset-top));
