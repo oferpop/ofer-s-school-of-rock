@@ -241,8 +241,16 @@ main {
   background: color-mix(in srgb, var(--c) 9%, transparent);
   color: var(--c);
   font: 600 12px var(--mono);
+  line-height: 1.2;
   white-space: nowrap;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  touch-action: manipulation;
+  transition: background 0.12s, border-color 0.12s, transform 0.08s;
 }
+.sum button.chip:hover { border-color: color-mix(in srgb, var(--c) 64%, transparent); background: color-mix(in srgb, var(--c) 17%, transparent); }
+.sum button.chip:active { transform: translateY(1px); }
 
 .sum .chip b { font-weight: 400; opacity: 0.72; font-size: 10.5px; }
 .sum .chip.off { opacity: 0.38; }
@@ -354,6 +362,25 @@ main {
   display: block;
   width: 100%;
   height: 132px;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#scope.dragging { cursor: grabbing; }
+.scope-tip {
+  position: absolute;
+  z-index: 6;
+  transform: translateX(-50%);
+  padding: 4px 9px;
+  border: 1px solid #3a4552;
+  border-radius: 999px;
+  background: rgba(8, 11, 14, 0.92);
+  color: #f1ece3;
+  font: 600 11px var(--mono);
+  direction: ltr;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
 }
 
 /* ---------- microphone pitch detection ---------- */

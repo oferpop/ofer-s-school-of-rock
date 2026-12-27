@@ -1,10 +1,10 @@
 /* OSC Layers — service worker: offline app shell + installable PWA */
-const CACHE = "osc-layers-47f0d22f";
+const CACHE = "osc-layers-b27f97e1";
 const ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=47f0d22f",
-  "./app.js?v=47f0d22f",
+  "./styles.css?v=b27f97e1",
+  "./app.js?v=b27f97e1",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",

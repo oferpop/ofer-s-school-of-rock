@@ -394,6 +394,7 @@
 
   const topbarEl = $(".topbar");
   const monitorDock = $("#monitorDock");
+  const scopeTipEl = $("#scopeTip");
   const layersEl = $("#layers");
   const summaryEl = $("#summary");
   const layerCountEl = $("#layerCount");
@@ -971,7 +972,9 @@
       const c = Math.round(layer.cents);
       const cents = c === 0 ? "" : ` <b>${fmtCents(c)}</b>`;
       const off = isAudible(layer) ? "" : " off";
-      return `<span class="chip${off}" style="--c:${layer.color}">${np.name}${np.oct}${cents}</span>`;
+      const f = freqOf(layer);
+      const label = `${np.name}${np.oct} · ${f.toFixed(1)}Hz`;
+      return `<button type="button" class="chip${off}" data-layer-id="${layer.id}" style="--c:${layer.color}" title="מעבר לשכבת ${label}" aria-label="מעבר לשכבת ${label}">${np.name}${np.oct}${cents}</button>`;
     }).join("");
 
     paintMultiples();
@@ -2877,15 +2880,35 @@
     }
   }
 
-  function flashMainLayer() {
-    const main = state.layers[0];
-    if (!main) return;
-    const p = parts.get(main.id);
+  function flashLayerCard(layer) {
+    if (!layer) return;
+    const p = parts.get(layer.id);
     if (!p) return;
     p.el.classList.remove("flash");
     void p.el.offsetWidth; /* restart the animation */
     p.el.classList.add("flash");
     setTimeout(() => p.el.classList.remove("flash"), 950);
+  }
+
+  function flashMainLayer() {
+    flashLayerCard(state.layers[0]);
+  }
+
+  /* Scroll a layer's card below the sticky monitor and flash it. */
+  function focusLayerCard(layer) {
+    if (!layer) return;
+    const p = parts.get(layer.id);
+    if (!p) return;
+    const topbarH = topbarEl.getBoundingClientRect().height || 0;
+    const dockH = monitorDock.getBoundingClientRect().height || 0;
+    const cardTop = p.el.getBoundingClientRect().top + window.scrollY;
+    const target = Math.max(0, cardTop - topbarH - dockH - 10);
+    try {
+      window.scrollTo({ top: target, behavior: "smooth" });
+    } catch (_) {
+      window.scrollTo(0, target);
+    }
+    flashLayerCard(layer);
   }
 
   /* Retune the first layer (the main oscillator, ★) to a pitch from the microphone. */
@@ -2991,6 +3014,108 @@
     scope.height = Math.round(H * dpr);
     sg.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
+
+  function freqAtX(x) {
+    if (!W) return MIN_F;
+    return clamp(freqFromT(clamp(x / W, 0, 1) * 1000), MIN_F, MAX_F);
+  }
+
+  /* Shared layout for drawn layer markers and pointer hit-testing. */
+  function computeScopeMarkers() {
+    if (!W || !H) return [];
+    const compact = H < 92;
+    const items = state.layers
+      .map((layer) => ({ layer, x: xOf(freqOf(layer)) }))
+      .sort((a, b) => a.x - b.x);
+
+    let lastLabelX = -9999;
+    let row = 0;
+
+    for (const item of items) {
+      item.hasLabel = false;
+      if (compact) continue;
+      const layer = item.layer;
+      const np = noteParts(layer.note);
+      const cents = Math.round(layer.cents);
+      const label = np.name + np.oct + (cents ? (cents > 0 ? "+" : "−") + Math.abs(cents) : "");
+      const lx = clamp(item.x, 26, W - 26);
+      if (lx - lastLabelX < 54) {
+        row++;
+        if (row >= 3) {
+          row = 2;
+          continue;
+        }
+      } else {
+        row = 0;
+      }
+      lastLabelX = lx;
+      const ly = 13 + row * 15;
+      sg.font = '600 10px ui-monospace, "SF Mono", Menlo, monospace';
+      const tw = sg.measureText(label).width;
+      item.hasLabel = true;
+      item.label = label;
+      item.labelX = lx;
+      item.labelY = ly;
+      item.labelBox = { x: lx - tw / 2 - 5, y: ly - 7, w: tw + 10, h: 14 };
+    }
+    return items;
+  }
+
+  function findScopeMarker(px, py) {
+    const markers = computeScopeMarkers();
+    if (!markers.length) return null;
+
+    /* Labels first (generous touch padding), top-most drawn last. */
+    for (let i = markers.length - 1; i >= 0; i--) {
+      const m = markers[i];
+      if (!m.hasLabel) continue;
+      const b = m.labelBox;
+      if (px >= b.x - 7 && px <= b.x + b.w + 7 && py >= b.y - 6 && py <= b.y + b.h + 6) return m;
+    }
+
+    /* Dots at the baseline. */
+    let best = null;
+    let bestDist = 17;
+    for (const m of markers) {
+      const dist = Math.hypot(px - m.x, py - (H - 18));
+      if (dist <= bestDist) {
+        best = m;
+        bestDist = dist;
+      }
+    }
+    if (best) return best;
+
+    /* Or the vertical guide line of a layer. */
+    bestDist = 9;
+    for (const m of markers) {
+      const dist = Math.abs(px - m.x);
+      if (dist <= bestDist) {
+        best = m;
+        bestDist = dist;
+      }
+    }
+    return best;
+  }
+
+  function showScopeTip(layer, f) {
+    if (!layer || !W) return;
+    const np = noteParts(pitchFromFreq(f).note);
+    scopeTipEl.textContent = `${np.name}${np.oct} · ${f.toFixed(1)} Hz`;
+    scopeTipEl.hidden = false;
+    const mRect = monitorDock.querySelector(".monitor").getBoundingClientRect();
+    const sRect = scope.getBoundingClientRect();
+    const x = xOf(f);
+    const left = clamp(sRect.left - mRect.left + x, 72, mRect.width - 72);
+    const top = sRect.top - mRect.top + 6;
+    scopeTipEl.style.left = left.toFixed(1) + "px";
+    scopeTipEl.style.top = top.toFixed(1) + "px";
+  }
+
+  function hideScopeTip() {
+    scopeTipEl.hidden = true;
+  }
+
+  let scopeMarkerDrag = null;
 
   let lastFrame = 0;
 
@@ -3150,21 +3275,18 @@
     }
 
     /* layer markers */
-    const items = state.layers
-      .map((layer) => ({ layer, x: xOf(freqOf(layer)) }))
-      .sort((a, b) => a.x - b.x);
+    const markers = computeScopeMarkers();
 
-    let lastLabelX = -9999;
-    let row = 0;
-
-    for (const item of items) {
+    for (const item of markers) {
       const layer = item.layer;
       const x = item.x;
       const color = layer.color;
       const audible = isAudible(layer);
       const a = audible ? 1 : 0.42;
+      const active = Boolean(scopeMarkerDrag && scopeMarkerDrag.layerId === layer.id);
 
-      c.strokeStyle = hexToRgba(color, 0.32 * a);
+      c.strokeStyle = hexToRgba(color, (active ? 0.68 : 0.32) * a);
+      c.lineWidth = active ? 1.4 : 1;
       c.setLineDash([2, 4]);
       c.beginPath();
       c.moveTo(x, 6);
@@ -3182,42 +3304,37 @@
       c.arc(x, H - 18, 3, 0, Math.PI * 2);
       c.fill();
 
-      /* In the collapsed graph the note chips above already name the notes. */
-      if (compact) continue;
-
-      const np = noteParts(layer.note);
-      const cents = Math.round(layer.cents);
-      const label = np.name + np.oct + (cents ? (cents > 0 ? "+" : "−") + Math.abs(cents) : "");
-
-      const lx = clamp(x, 26, W - 26);
-      if (lx - lastLabelX < 54) {
-        row++;
-        if (row >= 3) {
-          row = 2;
-          continue;
-        }
-      } else {
-        row = 0;
+      if (active) {
+        c.strokeStyle = hexToRgba(color, 0.95);
+        c.lineWidth = 1.6;
+        c.beginPath();
+        c.arc(x, H - 18, 10.5, 0, Math.PI * 2);
+        c.stroke();
       }
-      lastLabelX = lx;
+    }
 
-      const ly = 13 + row * 15;
+    for (const item of markers) {
+      if (!item.hasLabel) continue; /* in the collapsed graph the chips above name the notes */
+      const layer = item.layer;
+      const color = layer.color;
+      const audible = isAudible(layer);
+      const a = audible ? 1 : 0.42;
+      const active = Boolean(scopeMarkerDrag && scopeMarkerDrag.layerId === layer.id);
+      const b = item.labelBox;
 
-      c.font = '600 10px ui-monospace, "SF Mono", Menlo, monospace';
-      const tw = c.measureText(label).width;
-
-      c.fillStyle = "rgba(10, 13, 16, 0.84)";
-      roundRect(c, lx - tw / 2 - 5, ly - 7, tw + 10, 14, 5);
+      c.fillStyle = active ? hexToRgba(color, 0.24) : "rgba(10, 13, 16, 0.84)";
+      roundRect(c, b.x, b.y, b.w, b.h, 5);
       c.fill();
-      c.strokeStyle = hexToRgba(color, 0.45 * a);
-      c.lineWidth = 1;
-      roundRect(c, lx - tw / 2 - 5, ly - 7, tw + 10, 14, 5);
+      c.strokeStyle = hexToRgba(color, (active ? 1 : 0.45) * a);
+      c.lineWidth = active ? 1.4 : 1;
+      roundRect(c, b.x, b.y, b.w, b.h, 5);
       c.stroke();
 
       c.fillStyle = hexToRgba(color, audible ? 1 : 0.55);
+      c.font = '600 10px ui-monospace, "SF Mono", Menlo, monospace';
       c.textAlign = "center";
       c.textBaseline = "middle";
-      c.fillText(label, lx, ly);
+      c.fillText(item.label, item.labelX, item.labelY);
     }
   }
 
@@ -3637,6 +3754,87 @@
     /* monitor: keep the graph in view, resize it with − / +, the handle or the keyboard */
     scopeSmaller.addEventListener("click", () => stepScopeHeight(-SCOPE_STEP));
     scopeBigger.addEventListener("click", () => stepScopeHeight(SCOPE_STEP));
+
+    /* note chips in the monitor header jump to the matching layer card */
+    summaryEl.addEventListener("click", (e) => {
+      const chip = e.target.closest("button.chip[data-layer-id]");
+      if (!chip) return;
+      const layer = state.layers.find((l) => l.id === chip.dataset.layerId);
+      if (layer) focusLayerCard(layer);
+    });
+
+    /* drag layer markers on the spectrum to retune them; tap a note badge to jump to the layer */
+    const scopePoint = (e) => {
+      const rect = scope.getBoundingClientRect();
+      return {
+        x: (e.clientX - rect.left) * (W / Math.max(1, rect.width)),
+        y: (e.clientY - rect.top) * (H / Math.max(1, rect.height))
+      };
+    };
+
+    scope.addEventListener("pointerdown", (e) => {
+      if (e.button != null && e.button !== 0) return;
+      const pt = scopePoint(e);
+      const hit = findScopeMarker(pt.x, pt.y);
+      if (!hit) return;
+      scopeMarkerDrag = {
+        pointerId: e.pointerId,
+        layerId: hit.layer.id,
+        offsetX: hit.x - pt.x,
+        startX: pt.x,
+        startY: pt.y,
+        moved: false
+      };
+      try { scope.setPointerCapture(e.pointerId); } catch (_) { /* noop */ }
+      scope.classList.add("dragging");
+      e.preventDefault();
+    });
+
+    scope.addEventListener("pointermove", (e) => {
+      const pt = scopePoint(e);
+      if (!scopeMarkerDrag) {
+        if (e.pointerType === "mouse") {
+          scope.style.cursor = findScopeMarker(pt.x, pt.y) ? "grab" : "";
+        }
+        return;
+      }
+      if (e.pointerId !== scopeMarkerDrag.pointerId) return;
+      if (!scopeMarkerDrag.moved) {
+        if (Math.hypot(pt.x - scopeMarkerDrag.startX, pt.y - scopeMarkerDrag.startY) < 4) return;
+        scopeMarkerDrag.moved = true;
+      }
+      const layer = state.layers.find((l) => l.id === scopeMarkerDrag.layerId);
+      if (!layer) return;
+      const nx = clamp(pt.x + scopeMarkerDrag.offsetX, 0, W);
+      const f = freqAtX(nx);
+      setFreq(layer, f);
+      showScopeTip(layer, f);
+      e.preventDefault();
+    });
+
+    const endMarkerDrag = (e) => {
+      if (!scopeMarkerDrag) return;
+      if (e && e.pointerId != null && e.pointerId !== scopeMarkerDrag.pointerId) return;
+      const d = scopeMarkerDrag;
+      scopeMarkerDrag = null;
+      scope.classList.remove("dragging");
+      scope.style.cursor = "";
+      hideScopeTip();
+      try {
+        if (e && scope.hasPointerCapture(e.pointerId)) scope.releasePointerCapture(e.pointerId);
+      } catch (_) { /* noop */ }
+      if (!d.moved) {
+        const layer = state.layers.find((l) => l.id === d.layerId);
+        if (layer) focusLayerCard(layer);
+      }
+    };
+
+    scope.addEventListener("pointerup", endMarkerDrag);
+    scope.addEventListener("pointercancel", endMarkerDrag);
+    scope.addEventListener("lostpointercapture", endMarkerDrag);
+    scope.addEventListener("pointerleave", () => {
+      if (!scopeMarkerDrag) scope.style.cursor = "";
+    });
 
     let scopeDrag = null;
 

@@ -15,7 +15,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230f1318'/%3E%3Cpath d='M5 18c3-7 5-7 8 0s5 7 8 0' stroke='%23e8b25f' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
-  <link rel="stylesheet" href="styles.css?v=47f0d22f" />
+  <link rel="stylesheet" href="styles.css?v=b27f97e1" />
 </head>
 <body>
   <header class="topbar">
@@ -80,7 +80,8 @@
             </span>
           </div>
         </div>
-        <canvas id="scope" aria-label="ספקטרום חי של השכבות והמיקרופון"></canvas>
+        <canvas id="scope" aria-label="ספקטרום חי של השכבות והמיקרופון — גררו סמן של שכבה כדי לשנות את התדר, הקישו על תווית התו למעבר לשכבה" title="גררו סמן של שכבה כדי לשנות את התדר; הקישו על תווית התו כדי לעבור לשכבה"></canvas>
+        <div class="scope-tip" id="scopeTip" hidden></div>
         <div class="mon-resize" id="scopeResize" role="separator" aria-orientation="horizontal" aria-label="שינוי גובה הגרף" aria-valuemin="64" aria-valuemax="320" aria-valuenow="132" tabindex="0" title="גררו לשינוי גובה הגרף, או השתמשו בכפתורי המינוס והפלוס"></div>
       </section>
     </div>
@@ -178,6 +179,7 @@
     <p class="lede">
       כל שכבה היא אוסילטור עצמאי שמתנגן במקביל. גררו את הפיידר לתדר רציף, הקלידו Hz מדויק,
       או קפצו בכפולות של התדר. אפשר לכוונן עדין, להשעות, ולפזר כל שכבה בפאן שלה.
+      במוניטור שלמעלה אפשר לגרור את סמני השכבות ישירות כדי לשנות את התדר, ולהקיש על תווית התו (או על הצ׳יפ שמעל הגרף) כדי לעבור לשכבה.
     </p>
 
     <section id="layers" class="layers" aria-label="שכבות אוסילטורים"></section>
@@ -434,6 +436,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="app.js?v=47f0d22f"></script>
+  <script src="app.js?v=b27f97e1"></script>
 </body>
 </html>
