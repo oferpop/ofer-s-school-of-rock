@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OSC Layers — שכבות אוסילטורים</title>
+  <meta name="description" content="בונה שכבות של אוסילטורים: פיידר תדר, קפיצות בכפולות, שם התו שמתנגן, עוצמה ופאן לכל שכבה, וזיהוי תדר ומכפלות מהמיקרופון." />
+  <meta name="theme-color" content="#0a0d10" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="OSC Layers" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230f1318'/%3E%3Cpath d='M5 18c3-7 5-7 8 0s5 7 8 0' stroke='%23e8b25f' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="styles.css?v=17" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="1" y="1" width="30" height="30" rx="9" fill="#0f1318" stroke="#2b333d" />
+        <path d="M5 18c3-7 5-7 8 0s5 7 8 0" fill="none" stroke="#e8b25f" stroke-width="2.1" stroke-linecap="round" />
+        <circle cx="26.5" cy="9.5" r="1.8" fill="#71c7ec" />
+      </svg>
+      <div class="brand-text">
+        <span class="brand-name">OSC LAYERS</span>
+        <span class="brand-sub">שכבות אוסילטורים</span>
+      </div>
+    </div>
+
+    <div class="top-controls">
+      <label class="ref">
+        <span>A4</span>
+        <select id="ref" aria-label="כיול A4">
+          <option value="415">415</option>
+          <option value="432">432</option>
+          <option value="438">438</option>
+          <option value="440" selected>440</option>
+          <option value="442">442</option>
+          <option value="443">443</option>
+          <option value="444">444</option>
+        </select>
+        <span>Hz</span>
+      </label>
+
+      <label class="master">
+        <span class="lbl">עוצמה ראשית</span>
+        <input id="master" type="range" min="0" max="100" step="1" value="55" aria-label="עוצמה ראשית" />
+        <output id="masterOut">55%</output>
+      </label>
+
+      <button id="play" class="play" type="button" aria-pressed="false">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" /></svg>
+        <span>הפעל שמע</span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <h1 class="sr-only">בונה שכבות אוסילטורים</h1>
+
+    <div class="monitor-dock" id="monitorDock">
+      <section class="monitor" aria-label="מוניטור">
+        <div class="monitor-head">
+          <div class="sum" id="summary"></div>
+          <div class="mon-meta">
+            <span id="layerCount"></span>
+            <span class="dot">·</span>
+            <span id="refLabel"></span>
+            <span class="dot">·</span>
+            <span class="live" id="live"><i></i><span id="liveText">מושהה</span></span>
+            <span class="dot" id="micMetaDot" hidden>·</span>
+            <span class="live mic-live" id="micMetaLive" hidden><i></i><span>מיקרופון</span></span>
+            <span class="mon-tools" role="group" aria-label="גודל הגרף">
+              <button id="scopeSmaller" class="tool-btn" type="button" aria-label="הקטן את הגרף" title="הקטן גרף">−</button>
+              <button id="scopeBigger" class="tool-btn" type="button" aria-label="הגדל את הגרף" title="הגדל גרף">+</button>
+            </span>
+          </div>
+        </div>
+        <canvas id="scope" aria-label="ספקטרום חי של השכבות והמיקרופון"></canvas>
+        <div class="mon-resize" id="scopeResize" role="separator" aria-orientation="horizontal" aria-label="שינוי גובה הגרף" aria-valuemin="64" aria-valuemax="320" aria-valuenow="132" tabindex="0" title="גררו לשינוי גובה הגרף, או השתמשו בכפתורי המינוס והפלוס"></div>
+      </section>
+    </div>
+
+    <section class="mic-panel" id="micPanel" aria-label="זיהוי תדר מהמיקרופון">
+      <div class="mic-top">
+        <div class="mic-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21M8.5 21h7"/></svg>
+          <span>זיהוי תדר מהמיקרופון</span>
+        </div>
+        <div class="mic-controls">
+          <span class="mic-status" id="micStatus"><i></i><span id="micStatusText">כבוי</span></span>
+          <button id="micBtn" class="mic-btn" type="button" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21M8.5 21h7"/></svg>
+            <span>האזן לקול</span>
+          </button>
+          <button id="micCollapse" class="ghost-icon-btn" type="button" aria-expanded="true" aria-label="כווץ פאנל מיקרופון" title="כווץ פאנל מיקרופון">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="mic-body" id="micBody">
+        <div class="mic-body-in" id="micBodyIn">
+        <div class="mic-readout">
+          <div class="mic-note-wrap">
+            <span class="mic-note" id="micNote">—</span>
+            <span class="mic-he" id="micHe"></span>
+          </div>
+          <div class="mic-data">
+            <div class="mic-freq"><span id="micHz">—</span><small>Hz</small></div>
+            <span class="cents" id="micCents">0¢</span>
+          </div>
+          <button type="button" class="mic-use" id="micUse" disabled title="קבע את התדר שזוהה כתדר הראשי של האוסילטור">
+            <span id="micUseLabel">קבע כתדר ראשי</span>
+          </button>
+          <div class="mic-level" title="עוצמת קלט מהמיקרופון" aria-hidden="true"><i id="micLevelFill"></i></div>
+        </div>
+
+        <p class="mic-hint" id="micHint">לחצו "האזן לקול" ושרו צליל יציב — התדר שזוהה יהפוך אוטומטית לתדר הראשי (★), והמכפלות ייגזרו ממנו. אפשר גם לקבוע ידנית. הקול לא מושמע ברמקולים.</p>
+
+        <div class="mic-harm-wrap" id="micHarmWrap">
+          <div class="mic-harm-title">
+            <span class="mic-base">מכפלות של התדר הראשי: <b id="mainBaseLabel">—</b></span>
+            <span class="mic-harm-sub">· לחיצה מוסיפה שכבה בתדר הזה</span>
+          </div>
+          <div class="mic-harm" id="micHarm"></div>
+        </div>
+        </div>
+      </div>
+
+      <div class="mic-resize" id="micResize" role="separator" aria-orientation="horizontal" aria-label="שינוי גודל פאנל המיקרופון" aria-valuemin="55" aria-valuemax="100" aria-valuenow="100" tabindex="0" title="גררו להקטנה/הגדלה של הפאנל, לחיצה כפולה להרחבה מלאה"></div>
+    </section>
+
+    <div class="toolbar">
+      <button id="add" class="btn-add" type="button"><span>+</span> שכבה חדשה</button>
+      <button id="toggleAll" class="btn-ghost" type="button" aria-label="כווץ את כל השכבות" title="כווץ את כל השכבות">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        <span>כווץ הכל</span>
+      </button>
+      <button id="saveSession" class="btn-ghost" type="button" title="שומר את הסשן — הסשן השמור ייטען אוטומטית בפעם הבאה">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4"/><path d="M8 14h8v4H8z"/></svg>
+        <span>שמור סשן</span>
+      </button>
+      <button id="installApp" class="btn-ghost btn-install" type="button" hidden title="התקנת האפליקציה על מסך הבית — עובדת גם בלי אינטרנט">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 19.5h14"/></svg>
+        <span id="installAppLabel">התקנה למסך הבית</span>
+      </button>
+      <button id="openLibrary" class="btn-ghost btn-lib" type="button" title="ספריית תדרים לפי סיכום המחקרים — כולל מה ידוע, מה לא הוכח ואזהרות">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5z"/><path d="M8 7.5h8M8 11h5"/></svg>
+        <span>ספריית מחקרים</span>
+      </button>
+      <button id="openLight" class="btn-ghost btn-light" type="button" title="תאורת מסך: הבהוב אור בכפולות של תדר בסיס (0.5–60Hz) — עם אזהרת פרכוסים">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.6"/><path d="M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5M5.4 5.4l1.8 1.8M16.8 16.8l1.8 1.8M18.6 5.4l-1.8 1.8M7.2 16.8l-1.8 1.8"/></svg>
+        <span>תאורת מסך</span>
+      </button>
+      <div class="timer-ctl" id="timerCtl" role="group" aria-label="טיימר לסשן">
+        <span class="timer-lbl">טיימר</span>
+        <div class="timer-choices" id="timerChoices">
+          <button type="button" class="timer-chip" data-min="10">10′</button>
+          <button type="button" class="timer-chip on" data-min="20">20′</button>
+          <button type="button" class="timer-chip" data-min="30">30′</button>
+        </div>
+        <button type="button" class="btn-ghost timer-btn" id="timerStart">הפעל</button>
+        <span class="timer-count" id="timerCount" hidden></span>
+        <button type="button" class="timer-chip timer-cancel" id="timerCancel" hidden>בטל</button>
+      </div>
+      <span class="session-info" id="sessionInfo" hidden></span>
+      <div class="preset-wrap">
+        <span class="preset-label" id="presetLabel">פריסטים מהתדר הראשי</span>
+        <div class="presets" id="presets"></div>
+      </div>
+    </div>
+
+    <p class="lede">
+      כל שכבה היא אוסילטור עצמאי שמתנגן במקביל. גררו את הפיידר לתדר רציף, הקלידו Hz מדויק,
+      או קפצו בכפולות של התדר. אפשר לכוונן עדין, להשעות, ולפזר כל שכבה בפאן שלה.
+    </p>
+
+    <section id="layers" class="layers" aria-label="שכבות אוסילטורים"></section>
+  </main>
+
+  <footer>
+    <p><strong>בטיחות:</strong> התחילו בעוצמה נמוכה. הימנעו משהייה ממושכת בתדרים נמוכים או גבוהים בעוצמה. התדרים בספריית המחקרים אינם טיפול רפואי ואין לדחות בגללם טיפול מוכח.</p>
+    <p class="fine">Web Audio API · רווח = הפעל/השהה · הכול רץ מקומית בדפדפן</p>
+  </footer>
+
+  <dialog id="libraryDialog" class="library" aria-labelledby="libraryTitle">
+    <div class="library-head">
+      <div>
+        <h2 id="libraryTitle">ספריית תדרים — מה באמת מראים המחקרים</h2>
+        <p class="library-sub">מבוסס על "ביטים בינאורליים ותדרים מרפאים: מחקר יסודי" (עודכן 27.12.2026) · מידע כללי, לא ייעוץ רפואי</p>
+      </div>
+      <button id="libraryClose" class="ghost-icon-btn" type="button" aria-label="סגירת ספריית המחקרים" title="סגירה">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>
+      </button>
+    </div>
+
+    <div class="library-body" id="libraryBody">
+      <div class="lib-note">
+        <strong>חשוב:</strong> המחקרים מעורבים ודלי ראיות ברובם, ורוב המאמרים במסמך נקראו בתקציר בלבד. הספרייה כאן היא כלי לחקירה ושמיעה — לא טיפול, ואין לדחות בגללה טיפול רפואי מוכח. טעינת פריט <b>מחליפה את השכבות הנוכחיות</b>.
+        <div class="lib-q-row">
+          <span><b>1.</b> האם משהו קרה?</span>
+          <span><b>2.</b> האם זה קרה יותר מאשר עם צליל דומה בלי התדר?</span>
+          <span><b>3.</b> האם התדר המסוים הוא הסיבה?</span>
+        </div>
+      </div>
+
+      <section class="lib-section" aria-labelledby="libFindingsTitle">
+        <h3 id="libFindingsTitle">השורה התחתונה מהמחקרים</h3>
+        <ul class="lib-findings">
+          <li><b>ביטים בינאורליים כהרגעה לפני טיפול רפואי:</b> תועלת סבירה מול שקט, ופחות ברורה מול מוזיקה רגילה.</li>
+          <li><b>כאב:</b> סימנים חיוביים, ודאות נמוכה. בכאב כרוני אין מספיק ראיות.</li>
+          <li><b>שינה:</b> לא הוכח. הניסוי הביתי הגדול (221 איש) לא מצא הבדל מול ביט מונאורלי ודמה.</li>
+          <li><b>ריכוז וחשיבה:</b> סותר, ואולי מזיק בזמן משימה קשה. במחקר עם כ-1,000 איש הציונים ירדו עם ביטים של 5/15Hz.</li>
+          <li><b>נעילת גלי מוח:</b> חלשה ולא עקבית (5 מחקרים תמכו, 8 סתרו, 1 מעורב).</li>
+          <li><b>432Hz:</b> אין הוכחה ליתרון קבוע על 440 או 443; יש שינויי דופק קטנים ותוצאות הפוכות.</li>
+          <li><b>528 וסולפג'יו:</b> אין ראיות טובות לריפוי בבני אדם. הטענה ל"תיקון DNA" אינה נתמכת.</li>
+          <li><b>המספר המדויק של התדר</b> כנראה פחות חשוב ממה שנהוג לשווק — כשהשוו תדרים, התוצאות היו דומות.</li>
+        </ul>
+      </section>
+
+      <section class="lib-section" aria-labelledby="libBinTitle">
+        <div class="lib-h-row">
+          <h3 id="libBinTitle">ביטים — בינאורלי, מונאורלי ואיזוכרוני</h3>
+          <span class="ev ev-mid">ראיות: בינוני-חלש (בעיקר מול שקט)</span>
+        </div>
+        <p class="lib-text">ביט בינאורלי: תדר שונה בכל אוזן (למשל 200 ו-210Hz) — חובה אוזניות; תדר הנשא חייב להיות עד כ-1kHz (אופטימום ~400Hz) וההפרש עד כ-30Hz. ביט מונאורלי: שני הצלילים מעורבבים במרכז — פעימה אמיתית, בלי אוזניות. איזוכרוני: צליל אחד שנדלק ונכבה בקצב. מול שקט: חרדה SMD −1.38 (Xiong 2025, 15 ניסויים); מול צליל אחר: −1.01 (רווח −1.99 עד −0.03, פיזור I²>91%). בכאב: −0.52 מול צליל אחר (265 איש). אין הסכמה שהמוח "ננעל" על התדר (Ingendoh 2023).</p>
+        <div class="bin-modes" role="group" aria-label="סוג הביט">
+          <button type="button" class="bin-mode on" data-binmode="binaural">בינאורלי</button>
+          <button type="button" class="bin-mode" data-binmode="monaural">מונאורלי</button>
+          <button type="button" class="bin-mode" data-binmode="isochronic">איזוכרוני</button>
+        </div>
+        <p class="bin-mode-desc" id="binModeDesc">שני תדרים נפרדים לכל אוזן (L/R). נשמע כפעימה "בתוך הראש" — דורש אוזניות.</p>
+        <div class="bin-builder">
+          <label class="bin-field"><span id="binCarrierLabel">תדר נושא (Hz)</span>
+            <input id="binCarrier" type="number" min="60" max="1000" step="1" value="200" inputmode="decimal" />
+          </label>
+          <label class="bin-field"><span id="binBeatLabel">הפרש ביטים (Hz)</span>
+            <input id="binBeat" type="number" min="0.5" max="30" step="0.5" value="10" inputmode="decimal" />
+          </label>
+          <div class="bin-field">בחירה מהירה
+            <div class="bin-quick" id="binQuick">
+              <button type="button" class="bin-chip" data-beat="4">4</button>
+              <button type="button" class="bin-chip" data-beat="6">6</button>
+              <button type="button" class="bin-chip" data-beat="8">8</button>
+              <button type="button" class="bin-chip" data-beat="10">10</button>
+              <button type="button" class="bin-chip" data-beat="12">12</button>
+              <button type="button" class="bin-chip" data-beat="15">15</button>
+              <button type="button" class="bin-chip" data-beat="18">18</button>
+            </div>
+          </div>
+          <div class="bin-preview" id="binPreview" dir="ltr">L 200 Hz · R 210 Hz · Δ 10 Hz</div>
+          <button type="button" class="lib-apply" id="binApply">צור שכבות</button>
+        </div>
+        <p class="lib-warn" id="binWarn">חובה אוזניות · לא להאזין בנהיגה · מתחילים בעוצמה נמוכה · משך אופייני במחקרים 10–30 דקות (יש טיימר בסרגל הכלים).</p>
+
+        <details class="lib-details">
+          <summary>המבחן החשוב: ביטים מול צליל דומה בלי ביטים — מה נמצא</summary>
+          <div class="lib-table-wrap">
+            <table class="lib-table">
+              <thead>
+                <tr><th>ניסוי</th><th>משתתפים</th><th>מול מה</th><th>תוצאה</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Ratanalerdnawee 2025</td><td>103</td><td>מוזיקה רגילה ושקט</td><td>חרדה −9.7 מול −4.0, אבל <b>בבדיקות הזוגיות מול מוזיקה לא מובהק</b>; רק מול שקט</td></tr>
+                <tr><td>Opartpunyasarn 2022</td><td>112</td><td>מוזיקה רגילה</td><td>חרדה −7.3 מול −3.9, p=0.28 (לא מובהק); לחץ דם סיסטולי p=0.005</td></tr>
+                <tr><td>Wiwatwongwana 2016</td><td>141</td><td>מוזיקה רגילה</td><td>חרדה −9.0 מול −7.0, p=0.085 (לא מובהק)</td></tr>
+                <tr><td>Padmanabhan 2005</td><td>לפני הרדמה</td><td>אותו פסקול בלי ביטים</td><td>חרדה −26.3% מול −11.1%, p=0.001 (תקציר)</td></tr>
+                <tr><td>Ölçücü 2021</td><td>352</td><td>מוזיקה קלאסית</td><td>חרדה דומה; כאב נמוך יותר עם ביטים</td></tr>
+                <tr><td>Song 2025</td><td>130</td><td>מוזיקה סינית</td><td>חרדה דומה; לחץ דם נשמר טוב יותר עם ביטים</td></tr>
+                <tr><td>Weiland 2011</td><td>169</td><td>הקלטות שטח בלי ביטים</td><td>אין סימן ליתרון</td></tr>
+                <tr><td>Gkolias 2020</td><td>כאב כרוני</td><td>גירוי דמה</td><td>כאב 5.6→3.4 מול 5.2→4.8; פחות משככי כאבים</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="lib-text">בשלושת הניסויים שנבדקו בגוף המאמר, הביטים הובילו על המוזיקה ב-2 עד 6 נקודות חרדה — אבל ההפרש לא היה מובהק. ייתכן יתרון קטן שהמדגמים לא הצליחו להוכיח.</p>
+        </details>
+
+        <div class="lib-cta">
+          <div>
+            <strong>מצב השוואה עיוור</strong>
+            <span class="lib-cta-sub">בדקו בעצמכם: ביט מול צליל ביקורת בלי ביט, או כיול 440 מול 432 — בלי לדעת מה מסומן A/B/C עד החשיפה.</span>
+          </div>
+          <button type="button" class="lib-apply" id="openCompare">פתח מצב השוואה</button>
+        </div>
+      </section>
+
+      <section class="lib-section" aria-labelledby="libTopicsTitle">
+        <div class="lib-h-row">
+          <h3 id="libTopicsTitle">ריכוז, שינה, הרדמה ונעילת גלים — מה נמצא</h3>
+          <span class="ev ev-weak">מעורב / לא הוכח</span>
+        </div>
+        <div class="lib-grid" id="libTopics"></div>
+      </section>
+
+      <section class="lib-section" aria-labelledby="libSolTitle">
+        <div class="lib-h-row">
+          <h3 id="libSolTitle">תדרי "סולפג'יו"</h3>
+          <span class="ev ev-claim">טענות נפוצות — ללא ביסוס מדעי</span>
+        </div>
+        <p class="lib-text">הרשימה (396, 417, 528, 639, 741, 852) מיוחסת לג'וזף פוליאו, שגזר אותה בחישוב נומרולוגי מפסוקים בספר במדבר; לאונרד הורוביץ הפיץ את הרעיון. שמות הצלילים (דו, רה, מי) מימי הביניים, אבל המספרים בהרץ לא. 528 הוא דו (D) בכיול A=444; 741 ו-174 כמעט זהים לתווים רגילים ולכן ממילא מופיעים בהמון מוזיקה. במחקר קטן עם 9 משתתפים (Akimoto 2018) החוקרים עצמם כתבו שאין בסיס מדעי לטענות על סולפג'יו. אפשר להשמיע אותם כצלילי סינוס נקיים — בלי לייחס להם סגולות רפואיות.</p>
+        <div class="lib-grid lib-grid-sol" id="libSolfeggio"></div>
+      </section>
+
+      <section class="lib-section" aria-labelledby="libTuneTitle">
+        <div class="lib-h-row">
+          <h3 id="libTuneTitle">432, 440, 528 ו-40Hz — מה נבדק</h3>
+          <span class="ev ev-weak">ראיות חלשות / מעורבות</span>
+        </div>
+        <div class="lib-grid" id="libTuning"></div>
+      </section>
+
+      <section class="lib-section" aria-labelledby="libNotTitle">
+        <div class="lib-h-row">
+          <h3 id="libNotTitle">מה אי אפשר להפיק מאוסילטור קולי</h3>
+          <span class="ev ev-none">לא אודיו</span>
+        </div>
+        <p class="lib-text">המסמך עוסק גם בשיטות שאינן צליל נשמע. האפליקציה הזו מייצרת גלי קול בלבד ואינה מייצרת שדות חשמליים או מגנטיים, גלי רדיו או אולטרסאונד ממוקד.</p>
+        <div class="lib-grid lib-grid-muted" id="libNotAudio"></div>
+      </section>
+
+      <section class="lib-section lib-safety" aria-labelledby="libSafetyTitle">
+        <h3 id="libSafetyTitle">בטיחות</h3>
+        <ul>
+          <li>לא לדחות או להפסיק טיפול רפואי לטובת תדרים, ובמיוחד לא בסרטן.</li>
+          <li>לא להאזין לביטים מרדימים בנהיגה או בהפעלת ציוד.</li>
+          <li>אפילפסיה, שתל אלקטרוני או היריון: לשאול רופא לפני אור מהבהב או רטט חזק.</li>
+          <li>עוצמה: ארגון הבריאות העולמי מציין 80 דציבל עד 40 שעות בשבוע למבוגרים; ב-90 דציבל הזמן יורד לארבע שעות.</li>
+          <li>דיווח על תופעות לוואי במחקרי ביטים חלקי. "לא דווחו תופעות" אינו "הוכח בטוח".</li>
+        </ul>
+      </section>
+
+      <p class="lib-foot">מבוסס על "ביטים בינאורליים ותדרים מרפאים: מחקר יסודי" (עודכן 27.12.2026). הקישורים מובילים למקורות שצוינו במסמך. אין באמור ייעוץ רפואי.</p>
+    </div>
+  </dialog>
+
+  <dialog id="compareDialog" class="library compare" aria-labelledby="compareTitle">
+    <div class="library-head">
+      <div>
+        <h2 id="compareTitle">מצב השוואה עיוור</h2>
+        <p class="library-sub">המבחן החשוב: ביט מול צליל דומה בלי ביט, או כיול 440 מול 432 — בלי לדעת מה מסומן עד החשיפה.</p>
+      </div>
+      <button id="compareClose" class="ghost-icon-btn" type="button" aria-label="סגירת מצב ההשוואה" title="סגירה">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>
+      </button>
+    </div>
+    <div class="library-body">
+      <div class="cmp-tabs" role="group" aria-label="סוג ההשוואה">
+        <button type="button" class="cmp-tab on" data-cmp-mode="binaural">ביט בינאורלי מול ביקורת</button>
+        <button type="button" class="cmp-tab" data-cmp-mode="tuning">כיול 440 מול 432</button>
+      </div>
+      <p class="lib-text" id="cmpIntro"></p>
+      <div class="cmp-options" id="cmpOptions"></div>
+      <div class="cmp-actions">
+        <button type="button" class="btn-ghost" id="cmpStop">עצור</button>
+        <button type="button" class="btn-ghost" id="cmpShuffle">ערבב סדר חדש</button>
+        <span class="cmp-status" id="cmpStatus">לא מתנגן</span>
+      </div>
+      <div class="cmp-vote" id="cmpVote" hidden>
+        <div class="cmp-vote-q" id="cmpVoteQ"></div>
+        <div class="cmp-vote-opts" id="cmpVoteOpts"></div>
+      </div>
+      <div class="cmp-reveal" id="cmpReveal" hidden></div>
+      <p class="lib-warn" id="cmpWarn"></p>
+    </div>
+  </dialog>
+
+  <div id="lightDialog" class="light-dialog" role="dialog" aria-modal="true" aria-labelledby="lightTitle" tabindex="-1" hidden>
+    <div class="light-panel">
+      <div class="light-head">
+        <div>
+          <h2 id="lightTitle">תאורת מסך — הבהוב בכפולות של התדר</h2>
+          <p class="library-sub">הבהוב אור בקצב = תדר בסיס (0.5–60Hz) × מכפלה, עד 60Hz סה״כ. אפשר להפעיל מסך מלא בכפתור "מסך מלא" (או לצאת עם Esc). לא טיפול מוכח — ניסוי HOPE השתמש במכשיר אור+צליל 40Hz ונכשל ביעד הראשי; זה אינו המכשיר.</p>
+        </div>
+        <div class="light-head-actions">
+          <button type="button" class="btn-ghost light-fs-btn" id="lightFullscreenBtn" aria-pressed="false" title="מעבר למסך מלא / יציאה ממסך מלא">מסך מלא</button>
+          <button id="lightClose" class="ghost-icon-btn" type="button" aria-label="סגירת תאורת המסך" title="סגירה">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="light-warning" id="lightGate">
+        <strong>אזהרת פרכוסים:</strong> הבהוב אור מהיר (במיוחד בטווח 3–60Hz, ובעיקר 15–25Hz) עלול לעורר התקף אצל אנשים עם אפילפסיה פוטו-סנסיטיבית או רגישות לאור. אם יש לך אפילפסיה, שתל אלקטרוני, היריון או ספק — הימנע/י או שאל/י רופא/ה. אל תשתמש/י בנהיגה או בהפעלת ציוד. אפשר להקטין עוצמת אור ולהפסיק בכל רגע.
+        <label class="light-ack"><input type="checkbox" id="lightAck" /> קראתי ואני מאשר/ת להפעיל הבהוב אור מרצוני החופשי.</label>
+        <div class="light-gate-actions">
+          <button type="button" class="lib-apply" id="lightStart" disabled>הפעל הבהוב</button>
+          <span class="light-gate-note">ברירת מחדל: התדר הראשי אם הוא בטווח 0.5–60Hz, אחרת חלוקה שלו בחזקות של 2 (למשל 196Hz ÷ 4 = 49Hz). אפשר לבחור תדר בסיס ומכפלה, וללחוץ "מסך מלא" בכל שלב.</span>
+        </div>
+      </div>
+
+      <div class="light-controls" id="lightControls" hidden>
+        <div class="light-row">
+          <label class="bin-field">תדר בסיס (Hz)
+            <input id="lightBase" type="number" min="0.5" max="60" step="0.1" value="10" inputmode="decimal" />
+          </label>
+          <div class="bin-field">מכפלה
+            <div class="bin-quick" id="lightMult">
+              <button type="button" class="bin-chip on" data-mult="1">×1</button>
+              <button type="button" class="bin-chip" data-mult="2">×2</button>
+              <button type="button" class="bin-chip" data-mult="3">×3</button>
+              <button type="button" class="bin-chip" data-mult="4">×4</button>
+              <button type="button" class="bin-chip" data-mult="5">×5</button>
+              <button type="button" class="bin-chip" data-mult="6">×6</button>
+              <button type="button" class="bin-chip" data-mult="8">×8</button>
+            </div>
+          </div>
+          <div class="light-rate" id="lightRate">10Hz × 1 = 10Hz</div>
+          <label class="bin-field">עוצמת אור
+            <input id="lightBright" type="range" min="10" max="100" step="5" value="45" />
+          </label>
+          <button type="button" class="lib-apply" id="lightRestart" hidden>הפעל הבהוב</button>
+          <button type="button" class="btn-ghost" id="lightStop">עצור הבהוב</button>
+        </div>
+        <div class="light-sources">
+          <button type="button" class="bin-chip" id="lightUseBeat">תדר הביט האחרון</button>
+          <button type="button" class="bin-chip" id="lightUseMain">תדר ראשי</button>
+          <span class="light-hint" id="lightHint"></span>
+        </div>
+      </div>
+    </div>
+    <div class="light-flash" id="lightFlash" aria-hidden="true"></div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="app.js?v=17"></script>
+</body>
+</html>

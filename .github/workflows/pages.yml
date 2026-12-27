@@ -20,12 +20,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Build OSC Layers PWA
+        run: python3 osc-layers/build.py
+
       # Pages serves static files only: the Python accounts API needs a host
       # that runs server.py, so the deployed site works in guest mode.
       - name: Assemble static site
         run: |
           mkdir -p _site
           cp -r index.html css js favicon.svg _site/
+          # OSC Layers is published as an installable PWA under /osc-layers/.
+          cp -r osc-layers/dist/web _site/osc-layers
           # Pages has no API; tell the client so it skips a doomed probe.
           sed -i 's|<link rel="icon" href="favicon.svg"|<meta name="osr-static" content="true" />\n    <link rel="icon" href="favicon.svg"|' _site/index.html
           grep -q 'osr-static' _site/index.html
