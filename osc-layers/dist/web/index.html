@@ -2,19 +2,19 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>OSC Layers — שכבות אוסילטורים</title>
   <meta name="description" content="בונה שכבות של אוסילטורים: פיידר תדר, קפיצות בכפולות, שם התו שמתנגן, עוצמה ופאן לכל שכבה, וזיהוי תדר ומכפלות מהמיקרופון." />
   <meta name="theme-color" content="#0a0d10" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="OSC Layers" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230f1318'/%3E%3Cpath d='M5 18c3-7 5-7 8 0s5 7 8 0' stroke='%23e8b25f' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
-  <link rel="stylesheet" href="styles.css?v=ea969d78" />
+  <link rel="stylesheet" href="styles.css?v=b6595a7d" />
 </head>
 <body>
   <header class="topbar">
@@ -373,7 +373,7 @@
       <div class="light-head">
         <div>
           <h2 id="lightTitle">תאורת מסך — הבהוב בכפולות של התדר</h2>
-          <p class="library-sub">הבהוב אור בקצב = תדר בסיס (0.5–60Hz) × מכפלה, עד 60Hz סה״כ. אפשר להפעיל מסך מלא בכפתור "מסך מלא" (או לצאת עם Esc). לא טיפול מוכח — ניסוי HOPE השתמש במכשיר אור+צליל 40Hz ונכשל ביעד הראשי; זה אינו המכשיר.</p>
+          <p class="library-sub">הבהוב אור בקצב = תדר בסיס (0.5–60Hz) × מכפלה, עד 60Hz סה״כ. אפשר להפעיל מסך מלא בכפתור "מסך מלא" (או לצאת עם Esc). בזמן ההבהוב הבקרים מתכווצים וכל שאר המסך מאיר בלבן. לא טיפול מוכח — ניסוי HOPE השתמש במכשיר אור+צליל 40Hz ונכשל ביעד הראשי; זה אינו המכשיר.</p>
         </div>
         <div class="light-head-actions">
           <button type="button" class="btn-ghost light-fs-btn" id="lightFullscreenBtn" aria-pressed="false" title="מעבר למסך מלא / יציאה ממסך מלא">מסך מלא</button>
@@ -409,8 +409,9 @@
             </div>
           </div>
           <div class="light-rate" id="lightRate">10Hz × 1 = 10Hz</div>
-          <label class="bin-field">עוצמת אור
-            <input id="lightBright" type="range" min="10" max="100" step="5" value="45" />
+          <label class="bin-field light-bright-field">
+            <span class="light-bright-label">עוצמת אור <output id="lightBrightOut">100%</output></span>
+            <input id="lightBright" type="range" min="10" max="100" step="5" value="100" />
           </label>
           <button type="button" class="lib-apply" id="lightRestart" hidden>הפעל הבהוב</button>
           <button type="button" class="btn-ghost" id="lightStop">עצור הבהוב</button>
@@ -427,6 +428,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="app.js?v=ea969d78"></script>
+  <script src="app.js?v=b6595a7d"></script>
 </body>
 </html>

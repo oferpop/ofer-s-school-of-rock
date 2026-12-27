@@ -55,6 +55,7 @@ button:disabled { cursor: not-allowed; }
   align-items: center;
   gap: 14px 24px;
   padding: 13px 24px;
+  padding-top: calc(13px + env(safe-area-inset-top));
   background: rgba(10, 13, 16, 0.84);
   border-bottom: 1px solid #1d242c;
   backdrop-filter: blur(16px);
@@ -1248,6 +1249,7 @@ footer .fine { color: #697480; }
     align-items: center;
     gap: 9px 12px;
     padding: 10px 16px;
+    padding-top: calc(10px + env(safe-area-inset-top));
   }
   .brand { grid-column: 1; grid-row: 1; }
   .top-controls { display: contents; }
@@ -1757,28 +1759,35 @@ body:has(.library[open]) { overflow: hidden; }
 .light-dialog {
   position: fixed;
   inset: 0;
-  z-index: 200;
+  z-index: 1000;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   max-width: none;
   max-height: none;
   margin: 0;
   padding: 0;
   border: 0;
   border-radius: 0;
-  background: #050607;
+  background: #000;
   color: var(--text);
   overflow: hidden;
   display: flex;
   flex-direction: column;
   outline: none;
+  overscroll-behavior: none;
 }
-body.light-open { overflow: hidden; }
+html.light-open,
+body.light-open { overflow: hidden; overscroll-behavior: none; height: 100%; }
 .light-panel {
   flex: none;
   max-height: 74vh;
+  max-height: 74dvh;
   overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
   padding: 14px 20px;
+  padding-top: calc(14px + env(safe-area-inset-top));
   background: #0c1014;
   border-bottom: 1px solid #1e252d;
 }
@@ -1802,17 +1811,44 @@ body.light-open { overflow: hidden; }
 .light-gate-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .light-gate-note { font-size: 11px; color: #a8946a; }
 .light-controls { margin-top: 11px; display: flex; flex-direction: column; gap: 10px; }
-.light-row { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 10px 14px; }
-.light-rate { font: 700 13px var(--mono); color: #ffd489; padding-bottom: 8px; white-space: nowrap; }
-.light-row input[type="range"] { width: 110px; }
+.light-row { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 10px 14px; min-width: 0; }
+.light-row > * { min-width: 0; max-width: 100%; }
+.light-rate { font: 700 13px var(--mono); color: #ffd489; padding-bottom: 8px; white-space: normal; overflow-wrap: anywhere; }
+.light-row input[type="range"] {
+  width: 130px;
+  height: 34px;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.light-bright-field { flex: 1 1 160px; }
+.light-bright-field input[type="range"] { width: 100%; }
+.light-bright-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.light-bright-label output { font: 700 11px var(--mono); color: #ffd489; }
 .light-sources { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .light-hint { font-size: 11px; color: #8a95a2; }
-.light-flash { flex: 1; min-height: 120px; background: #ffedc9; opacity: 0; will-change: opacity; }
+.light-flash { flex: 1; min-height: 120px; background: #ffffff; opacity: 0; will-change: opacity; }
+
+/* while flashing: keep the controls, but compact them so most of the phone is light */
+.light-dialog.is-running .light-head .library-sub { display: none; }
+.light-dialog.is-running .light-panel {
+  padding-top: calc(10px + env(safe-area-inset-top));
+  padding-bottom: 10px;
+  max-height: 56vh;
+  max-height: 56dvh;
+}
+.light-dialog.is-running .light-controls { margin-top: 8px; gap: 8px; }
+.light-dialog.is-running .light-row { align-items: center; gap: 8px 10px; }
+.light-dialog.is-running .light-rate { padding-bottom: 0; }
+.light-dialog.is-running .light-sources { display: none; }
 
 @media (max-width: 700px) {
-  .light-panel { padding: 12px 13px; max-height: 78vh; }
+  .light-panel { padding: 12px 13px; padding-top: calc(12px + env(safe-area-inset-top)); max-height: 78vh; max-height: 78dvh; }
+  .light-dialog.is-running .light-panel { padding-top: calc(8px + env(safe-area-inset-top)); padding-bottom: 8px; }
   .light-head h2 { font-size: 15px; }
   .light-row { align-items: flex-start; }
+  .light-dialog.is-running .light-head h2 { font-size: 14px; }
+  .light-dialog.is-running .light-row { align-items: center; gap: 6px 8px; }
   .timer-ctl { height: 34px; }
   .cmp-opt { min-height: 72px; }
 }
@@ -1830,16 +1866,21 @@ body.light-open { overflow: hidden; }
 /* ---------- screen light: native fullscreen + full-screen flash HUD ---------- */
 
 .light-dialog:fullscreen,
-.light-dialog:-webkit-full-screen {
+.light-dialog:-webkit-full-screen,
+.light-dialog.is-pseudo-fs {
+  position: fixed;
+  inset: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   max-width: none;
   max-height: none;
   margin: 0;
   padding: 0;
   border: 0;
   border-radius: 0;
-  background: #050607;
+  background: #000;
+  z-index: 2147483000;
 }
 
 .light-head-actions {

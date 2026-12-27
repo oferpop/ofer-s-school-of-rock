@@ -478,6 +478,7 @@
   const lightMultEl = $("#lightMult");
   const lightRateEl = $("#lightRate");
   const lightBrightInput = $("#lightBright");
+  const lightBrightOutEl = $("#lightBrightOut");
   const lightStopBtn = $("#lightStop");
   const lightUseBeatBtn = $("#lightUseBeat");
   const lightUseMainBtn = $("#lightUseMain");
@@ -1844,8 +1845,16 @@
     rate: 10,
     base: 10,
     mult: 1,
-    bright: 0.45
+    bright: 1,
+    pseudoFs: false
   };
+
+  function syncLightBrightUI() {
+    const v = clamp(parseFloat(lightBrightInput.value) || 100, 10, 100);
+    light.bright = clamp(v / 100, 0.1, 1);
+    if (lightBrightOutEl) lightBrightOutEl.textContent = `${Math.round(v)}%`;
+    setFill(lightBrightInput, ((v - 10) / 90) * 100);
+  }
 
   function mainFreqNow() {
     return state.layers.length ? freqOf(state.layers[0]) : 0;
@@ -1921,30 +1930,76 @@
     }
   }
 
+  function nativeFullscreenElement() {
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+  }
+
   function isLightFullscreen() {
-    return document.fullscreenElement === lightDialog || document.webkitFullscreenElement === lightDialog;
+    const el = nativeFullscreenElement();
+    return !!el && (el === lightDialog || el === document.documentElement);
+  }
+
+  function isStandaloneApp() {
+    return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+      window.navigator.standalone === true;
+  }
+
+  function isIosDevice() {
+    const ua = navigator.userAgent || "";
+    return /iphone|ipad|ipod/i.test(ua) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  }
+
+  function enablePseudoFullscreen() {
+    light.pseudoFs = true;
+    lightDialog.classList.add("is-pseudo-fs");
+    updateLightFullscreenBtn();
+    if (isIosDevice() && !isStandaloneApp()) {
+      showToast("מסך מלא בדפדפן אינו זמין באייפון — הוסיפו את האפליקציה למסך הבית לתצוגה מלאה.");
+    } else {
+      showToast("מצב מסך מלא הופעל.");
+    }
+  }
+
+  function disablePseudoFullscreen() {
+    light.pseudoFs = false;
+    lightDialog.classList.remove("is-pseudo-fs");
   }
 
   function enterLightFullscreen() {
-    if (isLightFullscreen()) return;
-    const req = lightDialog.requestFullscreen || lightDialog.webkitRequestFullscreen;
-    if (typeof req !== "function") {
-      showToast("הדפדפן הזה אינו מאפשר מסך מלא לאפליקציות ווב.");
-      return;
-    }
-    try {
-      const p = req.call(lightDialog);
-      if (p && typeof p.catch === "function") {
-        p.catch(() => {
-          showToast("מסך מלא נחסם על ידי הדפדפן או חלון התצוגה. נסו לפתוח את האפליקציה בלשונית רגילה של הדפדפן.");
-        });
+    if (isLightFullscreen() || light.pseudoFs) return;
+    const targets = [lightDialog, document.documentElement];
+    let i = 0;
+    const next = () => {
+      if (i >= targets.length) {
+        enablePseudoFullscreen();
+        return;
       }
-    } catch (_) {
-      showToast("מסך מלא אינו זמין כרגע.");
-    }
+      const el = targets[i++];
+      const req = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (typeof req !== "function") {
+        next();
+        return;
+      }
+      try {
+        const p = req.call(el);
+        if (p && typeof p.then === "function") {
+          p.catch(() => next());
+        } else {
+          /* legacy webkitRequestFullscreen: no promise */
+          window.setTimeout(() => {
+            if (!isLightFullscreen()) next();
+          }, 300);
+        }
+      } catch (_) {
+        next();
+      }
+    };
+    next();
   }
 
   function exitLightFullscreen() {
+    disablePseudoFullscreen();
     try {
       if (document.fullscreenElement && typeof document.exitFullscreen === "function") {
         const p = document.exitFullscreen();
@@ -1953,23 +2008,27 @@
         document.webkitExitFullscreen();
       }
     } catch (_) { /* noop */ }
+    updateLightFullscreenBtn();
   }
 
   function updateLightFullscreenBtn() {
-    const fs = isLightFullscreen();
+    const stick = isStandaloneApp() && isIosDevice();
+    lightFullscreenBtn.hidden = stick; /* iPhone home-screen app is already full screen */
+    const fs = isLightFullscreen() || light.pseudoFs;
     lightFullscreenBtn.textContent = fs ? "יציאה ממסך מלא" : "מסך מלא";
     lightFullscreenBtn.setAttribute("aria-pressed", String(fs));
     lightFullscreenBtn.classList.toggle("on", fs);
   }
 
   function toggleLightFullscreen() {
-    if (isLightFullscreen()) exitLightFullscreen();
+    if (isLightFullscreen() || light.pseudoFs) exitLightFullscreen();
     else enterLightFullscreen();
   }
 
   function syncLightButtons() {
     lightRestartBtn.hidden = light.running;
     lightStopBtn.hidden = !light.running;
+    lightDialog.classList.toggle("is-running", light.running);
   }
 
   function stopLightShowInternal() {
@@ -1977,6 +2036,7 @@
     cancelAnimationFrame(light.raf);
     light.raf = 0;
     lightFlashEl.style.opacity = "0";
+    lightDialog.classList.remove("is-running");
   }
 
   function stopLightShow() {
@@ -1988,6 +2048,7 @@
     stopLightShowInternal();
     lightDialog.hidden = true;
     document.body.classList.remove("light-open");
+    document.documentElement.classList.remove("light-open");
     lightGateEl.hidden = false;
     lightControlsEl.hidden = true;
     exitLightFullscreen();
@@ -2002,6 +2063,7 @@
   function startLightShow() {
     if (!lightAckEl.checked && !lightGateEl.hidden) return;
     updateLightRateUI();
+    syncLightBrightUI();
     light.running = true;
     light.startedAt = performance.now();
     cancelAnimationFrame(light.raf);
@@ -2021,6 +2083,7 @@
 
   function openLight() {
     stopLightShowInternal();
+    disablePseudoFullscreen();
     const derived = lightBaseFromMain(mainFreqNow());
     lightBaseInput.value = String(derived.base);
     light.mult = 1;
@@ -2029,11 +2092,13 @@
     lightGateEl.hidden = false;
     lightControlsEl.hidden = true;
     lightBrightInput.value = String(Math.round(light.bright * 100));
+    syncLightBrightUI();
     updateLightRateUI();
     syncLightButtons();
     updateLightFullscreenBtn();
     lightDialog.hidden = false;
     document.body.classList.add("light-open");
+    document.documentElement.classList.add("light-open");
     try { lightDialog.focus({ preventScroll: true }); } catch (_) { /* noop */ }
   }
 
@@ -3354,6 +3419,12 @@
       if (e.key !== "Escape") return;
       if (lightDialog.hidden) return;
       if (isLightFullscreen()) return; /* the browser exits fullscreen first */
+      if (light.pseudoFs) {
+        e.preventDefault();
+        exitLightFullscreen();
+        updateLightFullscreenBtn();
+        return;
+      }
       e.preventDefault();
       closeLightView();
     });
@@ -3383,9 +3454,7 @@
       updateLightRateUI();
     });
 
-    lightBrightInput.addEventListener("input", () => {
-      light.bright = clamp(+lightBrightInput.value / 100, 0.1, 1);
-    });
+    lightBrightInput.addEventListener("input", syncLightBrightUI);
 
     lightUseBeatBtn.addEventListener("click", () => {
       lightBaseInput.value = String(clamp(lastBeatHz, 0.5, 60));
