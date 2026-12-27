@@ -200,6 +200,7 @@
     rms: 0,
     f0: 0,
     shownF0: 0,
+    lastF0: 0,
     autoUsed: false,
     stableF0: 0,
     stableSince: 0,
@@ -2692,6 +2693,7 @@
       h.push(f0);
       if (h.length > 5) h.shift();
       mic.f0 = median(h);
+      mic.lastF0 = mic.f0;
       mic.lastValid = ts;
 
       /* First stable pitch of a listening session becomes the main frequency
@@ -2779,14 +2781,18 @@
       micHint.classList.toggle("error", isError);
     }
 
-    const key = mic.f0 > 0 ? `${mic.f0.toFixed(2)}|${state.ref}` : "none";
+    const live = mic.f0 > 0;
+    const lastF0 = live ? mic.f0 : mic.lastF0;
+    const key = live
+      ? `${mic.f0.toFixed(2)}|${state.ref}`
+      : (lastF0 > 0 ? `last:${lastF0.toFixed(2)}|${state.ref}` : "none");
     if (mic.key === key) {
       scheduleFrameSync();
       return;
     }
     mic.key = key;
 
-    if (mic.f0 > 0) {
+    if (live) {
       mic.shownF0 = mic.f0;
       const pf = pitchFromFreq(mic.f0);
       const np = noteParts(pf.note);
@@ -2800,22 +2806,41 @@
       micCents.className = "cents " + (Math.abs(c) <= 2 ? "ok" : Math.abs(c) <= 15 ? "warn" : "off");
 
       micUseBtn.disabled = false;
-      micUseLabel.textContent = `קבע ${noteName} כתדר ראשי`;
+      micUseLabel.textContent = micUseButtonText(mic.f0);
       micUseBtn.title = `קבע את ${noteName} (${mic.f0.toFixed(2)} Hz) כתדר הראשי של האוסילטור — המכפלות ייגזרו ממנו`;
     } else {
-      mic.shownF0 = 0;
       micNote.textContent = "—";
       micHe.textContent = "";
       micHz.textContent = "—";
       micCents.textContent = "0¢";
       micCents.className = "cents";
 
-      micUseBtn.disabled = true;
-      micUseLabel.textContent = "קבע כתדר ראשי";
-      micUseBtn.title = "קבע את התדר שזוהה כתדר הראשי של האוסילטור";
+      if (lastF0 > 0) {
+        /* Keep the button ready with the last pitch that was sung, even after silence. */
+        mic.shownF0 = lastF0;
+        const pf = pitchFromFreq(lastF0);
+        const np = noteParts(pf.note);
+        const noteName = np.name + np.oct;
+        micUseBtn.disabled = false;
+        micUseLabel.textContent = micUseButtonText(lastF0);
+        micUseBtn.title = `קבע את ${noteName} (${lastF0.toFixed(2)} Hz) כתדר הראשי של האוסילטור — המכפלות ייגזרו ממנו`;
+      } else {
+        mic.shownF0 = 0;
+        micUseBtn.disabled = true;
+        micUseLabel.textContent = "קבע כתדר ראשי";
+        micUseBtn.title = "קבע את התדר שזוהה כתדר הראשי של האוסילטור";
+      }
     }
 
     scheduleFrameSync();
+  }
+
+  function micUseButtonText(f) {
+    const pf = pitchFromFreq(f);
+    const np = noteParts(pf.note);
+    const noteName = np.name + np.oct;
+    const hz = f.toFixed(2).replace(/\.?0+$/, "");
+    return `קבע ${noteName} · ${hz}Hz כתדר ראשי`;
   }
 
   function syncMicFrameHeight() {
