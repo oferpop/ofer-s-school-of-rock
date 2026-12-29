@@ -1453,12 +1453,13 @@
     ).join(" · ");
   }
 
+  /* Evidence ratings (badge / badgeCls) stay in the data below for internal
+     reference and in docs/; the library UI intentionally renders no verdict badges. */
   function buildLibrary() {
     libSolfeggioEl.innerHTML = SOLFEGGIO_LIB.map((t) =>
       `<article class="lib-card lib-card-sm">` +
         `<div class="lib-card-head">` +
           `<div class="lib-freq">${t.hz}<span>Hz</span></div>` +
-          `<span class="ev ev-claim">ללא ביסוס</span>` +
         `</div>` +
         `<div class="lib-sol-note" dir="ltr">${t.note}</div>` +
         `<p><span class="lib-claim">טענה:</span> ${t.claim}<br><span class="lib-find">${t.finding}</span></p>` +
@@ -1472,7 +1473,6 @@
       `<article class="lib-card">` +
         `<div class="lib-card-head">` +
           `<div class="lib-freq">${t.hz}<span>Hz</span></div>` +
-          `<span class="ev ev-${t.badgeCls}">${t.badge}</span>` +
         `</div>` +
         `<h4>${t.title}</h4>` +
         `<p>${t.text}</p>` +
@@ -1487,7 +1487,6 @@
       `<article class="lib-card">` +
         `<div class="lib-card-head">` +
           `<div class="lib-card-title">${t.title}</div>` +
-          `<span class="ev ev-${t.badgeCls}">${t.badge}</span>` +
         `</div>` +
         `<p>${t.text}</p>` +
       `</article>`
@@ -1497,7 +1496,6 @@
       `<article class="lib-card">` +
         `<div class="lib-card-head">` +
           `<div class="lib-card-title">${t.title}</div>` +
-          `<span class="ev ev-none">${t.badge}</span>` +
         `</div>` +
         (t.detail ? `<p class="lib-card-detail"><b>מה נכנס למכשיר:</b> ${t.detail}</p>` : "") +
         `<p>${t.text}</p>` +
