@@ -1543,6 +1543,16 @@ body:has(.library[open]) { overflow: hidden; }
 
 .lib-grid-muted .lib-card { background: #0c1014; border-color: #202831; }
 .lib-grid-muted .lib-card p { color: #87919d; }
+.lib-card p.lib-card-detail {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #0a0e12;
+  border: 1px solid #1e2731;
+  color: #a9b4c0;
+}
+.lib-card p.lib-card-detail b { color: #d9b06b; font-weight: 700; }
+.lib-card p.lib-card-appnote { border-color: #24323f; }
+.lib-card p.lib-card-appnote b { color: #93d6f2; }
 .lib-card-title { font-size: 13px; font-weight: 700; color: #c3ccd6; }
 
 .lib-safety {
@@ -1578,6 +1588,7 @@ body:has(.library[open]) { overflow: hidden; }
   .library-head h2 { font-size: 15.5px; }
   .library-body { padding: 13px 14px 20px; gap: 17px; }
   .lib-grid, .lib-grid-sol { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 9px; }
+  .lib-grid-muted { grid-template-columns: 1fr; }
   .lib-card { padding: 11px 12px; }
   .lib-freq { font-size: 19px; }
   .bin-preview { flex-basis: 100%; padding-bottom: 0; }

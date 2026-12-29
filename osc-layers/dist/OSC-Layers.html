@@ -1561,6 +1561,16 @@ body:has(.library[open]) { overflow: hidden; }
 
 .lib-grid-muted .lib-card { background: #0c1014; border-color: #202831; }
 .lib-grid-muted .lib-card p { color: #87919d; }
+.lib-card p.lib-card-detail {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #0a0e12;
+  border: 1px solid #1e2731;
+  color: #a9b4c0;
+}
+.lib-card p.lib-card-detail b { color: #d9b06b; font-weight: 700; }
+.lib-card p.lib-card-appnote { border-color: #24323f; }
+.lib-card p.lib-card-appnote b { color: #93d6f2; }
 .lib-card-title { font-size: 13px; font-weight: 700; color: #c3ccd6; }
 
 .lib-safety {
@@ -1596,6 +1606,7 @@ body:has(.library[open]) { overflow: hidden; }
   .library-head h2 { font-size: 15.5px; }
   .library-body { padding: 13px 14px 20px; gap: 17px; }
   .lib-grid, .lib-grid-sol { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 9px; }
+  .lib-grid-muted { grid-template-columns: 1fr; }
   .lib-card { padding: 11px 12px; }
   .lib-freq { font-size: 19px; }
   .bin-preview { flex-basis: 100%; padding-bottom: 0; }
@@ -2320,10 +2331,10 @@ body.light-open { overflow: hidden; overscroll-behavior: none; height: 100%; }
 
       <section class="lib-section" aria-labelledby="libNotTitle">
         <div class="lib-h-row">
-          <h3 id="libNotTitle">מה אי אפשר להפיק מאוסילטור קולי</h3>
+          <h3 id="libNotTitle">מה אי אפשר להפיק מאוסילטור קולי — ואין לזה פונקציה באפליקציה</h3>
           <span class="ev ev-none">לא אודיו</span>
         </div>
-        <p class="lib-text">המסמך עוסק גם בשיטות שאינן צליל נשמע. האפליקציה הזו מייצרת גלי קול בלבד ואינה מייצרת שדות חשמליים או מגנטיים, גלי רדיו או אולטרסאונד ממוקד.</p>
+        <p class="lib-text">המסמך עוסק גם בשיטות שאינן צליל נשמע. האפליקציה הזו מייצרת גלי קול בלבד ואינה מייצרת שדות חשמליים או מגנטיים, גלי רדיו או אולטרסאונד ממוקד — לכן אף אחת מהשיטות שלמטה אינה זמינה כאן כאופציה או כפתור, והמידע עליהן מובא רק כדי להסביר את ההבדל.</p>
         <div class="lib-grid lib-grid-muted" id="libNotAudio"></div>
       </section>
 
@@ -3846,27 +3857,33 @@ body.light-open { overflow: hidden; overscroll-behavior: none; height: 100%; }
     {
       title: "TTFields לגידול מוחי",
       badge: "לא אודיו · שדה חשמלי 200kHz",
-      text: "שדה חשמלי 200 קילוהרץ; ניסוי אקראי חיובי: הישרדות 20.9 מול 16.0 חודשים (Stupp 2017)."
+      text: "שדה חשמלי 200 קילוהרץ; ניסוי אקראי חיובי: הישרדות 20.9 מול 16.0 חודשים (Stupp 2017).",
+      appNote: "אין פונקציה כזאת באפליקציה — כאן מיוצר רק צליל, לא שדה חשמלי."
     },
     {
       title: "היסטוטריפסי",
       badge: "לא אודיו · אולטרסאונד ממוקד",
-      text: "מפרק גידולי כבד בכוח מכני ממוקד; מאושר לשיווק בארה\"ב (2023). אינו \"תדר מרפא\" ואינו משהו שאוסילטור קולי יכול להפיק."
+      text: "מפרק גידולי כבד בכוח מכני ממוקד; מאושר לשיווק בארה\"ב (2023). אינו \"תדר מרפא\" ואינו משהו שאוסילטור קולי יכול להפיק.",
+      appNote: "אין פונקציה כזאת באפליקציה — לא מיוצר אולטרסאונד ממוקד."
     },
     {
       title: "TheraBionic P1",
       badge: "לא אודיו · גלי רדיו",
-      text: "גל נושא 27.12MHz עם 194 תדרי אפנון; אישור הומניטרי בלבד (2023) לסרטן כבד מתקדם, בלי ניסוי אקראי (Costa 2011; Blackstock 2021)."
+      text: "גל נושא 27.12MHz עם 194 תדרי אפנון; אישור הומניטרי בלבד (2023) לסרטן כבד מתקדם, בלי ניסוי אקראי (Costa 2011; Blackstock 2021).",
+      appNote: "אין פונקציה כזאת באפליקציה — לא משודרים גלי רדיו."
     },
     {
       title: "ה\"הרמוניה ה-11\" (הולנד)",
       badge: "לא אודיו · שדות חשמליים",
-      text: "שדות חשמליים פועמים בתדר 160 קילוהרץ; תאים במעבדה בלבד (טרום-פרסום 2023): צמיחה קטנה ב-38% בממוצע, בלי הסמיה ובלי תאי בריאים להשוואה."
+      detail: "גנרטור גלי מרובעים ב-160kHz (טווח שנבדק: 156–162kHz) עם מחזור 50%, שאיפנן גל נושא של 27.12MHz במשדר RF (~300W); הפלט (~1000V) הוזן לאנטנת פלזמה (צינור הליום) במרחק 45 ס\"מ מצלחות התאים. לא הוזן שום תדר אודיו או שם תו — זה שדה חשמלי פועם.",
+      text: "בניסוי (טרום-פרסום 2023, bioRxiv / Preprints.org) תאי לוקמיה לימפובלסטית חריפה במעבדה נחשפו 9 שעות ביום במשך 3 ימים; צמיחת התאים קטנה ב-38% בממוצע (24%–44%), בלי השוואה לתאים בריאים ובלי סמיה. השם \"הרמוניה ה-11\" נשאר מהרצאות ישנות (יחס של 11 בין שני תדרים) ואינו מתאר את הניסוי שפורסם.",
+      appNote: "אין פונקציה כזאת באפליקציה: OSC Layers מייצרת רק גלי קול (עד 20kHz) ברמקול/אוזניות — לא שדות חשמליים, לא RF ולא פלזמה. לכן הפריט מופיע תחת \"מה אי אפשר להפיק מאוסילטור קולי\" ואין עליו כפתור טעינה."
     },
     {
       title: "מכונת רייף",
       badge: "ללא הוכחה",
-      text: "לא נמצא ניסוי מבוקר בבני אדם; ה-FDA לא אישר את המכשיר, ו-Cancer Research UK כותב שהטענות מבוססות על עדויות אישיות."
+      text: "לא נמצא ניסוי מבוקר בבני אדם; ה-FDA לא אישר את המכשיר, ו-Cancer Research UK כותב שהטענות מבוססות על עדויות אישיות.",
+      appNote: "אין פונקציה כזאת באפליקציה — לא מיוצרים שדות או גלי רדיו; וגם אין הוכחה שהמכשיר עובד."
     }
   ];
 
@@ -3933,7 +3950,9 @@ body.light-open { overflow: hidden; overscroll-behavior: none; height: 100%; }
           `<div class="lib-card-title">${t.title}</div>` +
           `<span class="ev ev-none">${t.badge}</span>` +
         `</div>` +
+        (t.detail ? `<p class="lib-card-detail"><b>מה נכנס למכשיר:</b> ${t.detail}</p>` : "") +
         `<p>${t.text}</p>` +
+        (t.appNote ? `<p class="lib-card-detail lib-card-appnote"><b>באפליקציה:</b> ${t.appNote}</p>` : "") +
       `</article>`
     ).join("");
   }
