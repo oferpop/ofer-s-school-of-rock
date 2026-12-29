@@ -603,7 +603,7 @@
               <span class="lbl">פאן</span>
               <div class="row pan">
                 <span>L</span>
-                <input type="range" class="pan" min="-1" max="1" step="0.01" aria-label="פאן השכבה" />
+                <input type="range" class="pan" min="-1" max="1" step="0.01" aria-label="פאן השכבה" title="פאן השכבה — קליק כפול ממרכז ל-C" />
                 <span>R</span>
                 <output class="pan-out"></output>
               </div>
@@ -695,6 +695,46 @@
       refreshLayer(layer);
       save();
     });
+
+    /* Double-click / double-tap the pan control to return it to center (C). */
+    const centerPan = () => {
+      layer.pan = 0;
+      p.pan.value = "0";
+      syncVoice(layer);
+      refreshLayer(layer);
+      save();
+    };
+
+    const panRow = p.pan.closest(".row.pan");
+    if (panRow) {
+      panRow.addEventListener("dblclick", (e) => {
+        e.preventDefault();
+        centerPan();
+      });
+    }
+
+    let panTapAt = 0;
+    let panDown = null;
+    p.pan.addEventListener("pointerdown", (e) => {
+      panDown = { x: e.clientX, y: e.clientY, t: performance.now(), moved: false };
+    });
+    p.pan.addEventListener("pointermove", (e) => {
+      if (panDown && Math.hypot(e.clientX - panDown.x, e.clientY - panDown.y) > 6) panDown.moved = true;
+    });
+    p.pan.addEventListener("pointerup", (e) => {
+      if (!panDown) return;
+      const d = panDown;
+      panDown = null;
+      if (d.moved || e.pointerType === "mouse") return; /* mouse is handled by dblclick */
+      const now = performance.now();
+      if (now - panTapAt < 380) {
+        panTapAt = 0;
+        centerPan();
+      } else {
+        panTapAt = now;
+      }
+    });
+    p.pan.addEventListener("pointercancel", () => { panDown = null; });
 
     p.mute.addEventListener("click", () => {
       layer.muted = !layer.muted;
